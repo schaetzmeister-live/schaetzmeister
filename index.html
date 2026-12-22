@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SchätzMeister Live – Interaktives Klassenzimmer-Schätzspiel</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Outfit', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+            colors: {"slate": {"50": "#f7f6f3", "100": "#efede8", "200": "#e2dfd8", "300": "#cbc7bd", "400": "#a6a196", "500": "#7b766c", "600": "#575249", "700": "#3b3731", "800": "#2a2722", "900": "#1A1814", "950": "#0b0a08"}, "indigo": {"50": "#fffbe0", "100": "#fff6bf", "200": "#fff08a", "300": "#ffec66", "400": "#FFE843", "500": "#FFE843", "600": "#FFE843", "700": "#e6cf2a", "800": "#8a7a10", "900": "#4d4408", "950": "#2a2504"}, "violet": {"50": "#fffbe0", "100": "#fff6bf", "200": "#fff08a", "300": "#ffec66", "400": "#FFE843", "500": "#FFE843", "600": "#FFE843", "700": "#e6cf2a", "800": "#8a7a10", "900": "#4d4408", "950": "#2a2504"}, "purple": {"50": "#fffbe0", "100": "#fff6bf", "200": "#fff08a", "300": "#ffec66", "400": "#FFE843", "500": "#FFE843", "600": "#FFE843", "700": "#e6cf2a", "800": "#8a7a10", "900": "#4d4408", "950": "#2a2504"}, "gelb": "#FFE843"},
+            borderRadius: {
+              '2xl': '0.75rem',
+              '3xl': '1.25rem',
+            },
+            animation: {
+              'pop-in': 'popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+              'reveal-pop': 'revealPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+            },
+            keyframes: {
+              popIn: {
+                '0%': { opacity: '0', transform: 'scale(0.92) translateY(8px)' },
+                '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+              },
+              revealPop: {
+                '0%': { opacity: '0', transform: 'scale(0.55)' },
+                '100%': { opacity: '1', transform: 'scale(1)' },
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- Externe Bibliotheken mit automatischem CDN-Fallback -->
+  <script>
+    function loadFallbackScript(src) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      document.head.appendChild(s);
+    }
+  </script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="loadFallbackScript('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js')"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onerror="loadFallbackScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js')"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    html, body {
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* ---------- HTL-Villach-Design ---------- */
+    body { background: #0b0a08; }
+    #host-header { background: #000; border-color: #2a2722; }
+    .htl-logo {
+      background: #FFE843 !important;
+      color: #1A1814 !important;
+      box-shadow: none !important;
+      border-radius: 0.35rem !important;
+    }
+    .htl-accent { color: #FFE843 !important; }
+    /* Hauptbuttons wie auf htl-villach.at: gelbe Pille, schwarze Großschrift */
+    #btn-start-quiz, #btn-close-game, #btn-show-results, #btn-resume-game,
+    #btn-confirm-manual-join, #btn-submit-question, #btn-new-quiz,
+    #student-login-form button[type="submit"], #st-guess-form button[type="submit"] {
+      background: #FFE843 !important;
+      background-image: none !important;
+      color: #1A1814 !important;
+      border-radius: 70px !important;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-weight: 600 !important;
+      box-shadow: none !important;
+    }
+    #btn-start-quiz:hover, #btn-close-game:hover, #btn-show-results:hover, #btn-resume-game:hover,
+    #btn-confirm-manual-join:hover, #btn-submit-question:hover, #btn-new-quiz:hover,
+    #student-login-form button[type="submit"]:hover, #st-guess-form button[type="submit"]:hover {
+      background: #fff06e !important;
+    }
+    #btn-confirm-ok { background: #FFE843 !important; color: #1A1814 !important; border-radius: 70px; }
+    #btn-confirm-cancel, #btn-back-to-list { border-radius: 70px; }
+    input:focus, textarea:focus, select:focus { border-color: #FFE843 !important; }
+    h1, h2, h3, h4 { letter-spacing: -0.01em; }
+    /* Auf gelben Flächen immer schwarze Schrift */
+    .bg-indigo-600, .bg-indigo-500 { color: #1A1814 !important; }
+    .htl-solution { background: #FFE843; }
+    .htl-solution, .htl-solution * { color: #1A1814 !important; }
+    #lobby-qrcode img, #lobby-qrcode canvas {
+      margin: 0 auto;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-50 min-h-screen font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Benachrichtigungen (ersetzt alert() komplett) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal: Bestätigung -->
+  <div id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl animate-pop-in">
+      <h3 id="confirm-title" class="text-2xl font-extrabold text-white mb-2"></h3>
+      <p id="confirm-text" class="text-slate-300 mb-6"></p>
+      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <button type="button" id="btn-confirm-cancel" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold transition">Zurück</button>
+        <button type="button" id="btn-confirm-ok" class="px-5 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold transition"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Direkter Schüler-Beitritt per Code -->
+  <div id="join-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl animate-pop-in">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-2xl font-extrabold">Als Schüler beitreten</h3>
+        <button type="button" id="btn-close-join-modal" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-slate-400 text-sm mb-5">
+        Gib den 6-stelligen Raum-Code vom Beamer ein (funktioniert auch direkt in einem zweiten Browser-Tab).
+      </p>
+      <div class="space-y-4">
+        <div>
+          <label for="manual-room-input" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Raum-Code</label>
+          <input id="manual-room-input" type="text" maxlength="8" placeholder="z. B. A7K9P2"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none text-2xl font-black tracking-widest uppercase text-center text-white" />
+        </div>
+        <button type="button" id="btn-confirm-manual-join" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-lg shadow-lg shadow-indigo-600/30 transition">
+          Raum betreten →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       KOPFZEILE (Lehrer / Beamer)
+  ====================================================================== -->
+  <header id="host-header" class="border-b border-slate-800/90 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div id="btn-home" role="button" tabindex="0" title="Zu den Einstellungen" aria-label="Zu den Einstellungen" class="flex items-center gap-3 cursor-pointer rounded-xl">
+        <div class="htl-logo w-10 h-10 flex items-center justify-center font-black text-xl">
+          ?
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg sm:text-xl tracking-tight leading-none text-white">
+            SchätzMeister <span class="htl-accent">Live</span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Klassenzimmer-Schätzspiel für Beamer & Smartphone</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Live-Verbindungsstatus -->
+        <div id="mqtt-status-badge" class="hidden items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200">
+          <span id="mqtt-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="mqtt-status-text">Verbinde...</span>
+        </div>
+
+        <button type="button" id="btn-open-student-join"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition flex items-center gap-1.5">
+          <span>📱</span>
+          <span>Schüler-Login</span>
+        </button>
+
+        <button type="button" id="btn-back-to-setup"
+          class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+          Spiel abbrechen
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       ANSICHT 1: LEHRER-SETUP & FRAGEN-MANAGER
+  ====================================================================== -->
+  <main id="view-setup" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Noch offenes Spiel fortsetzen -->
+    <div id="resume-banner" class="hidden mb-6 p-4 sm:px-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div id="resume-title" class="font-extrabold text-emerald-300">Es ist noch ein Spiel offen</div>
+        <div id="resume-info" class="text-sm text-slate-300"></div>
+      </div>
+      <button type="button" id="btn-resume-game" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+        Spiel fortsetzen
+      </button>
+    </div>
+
+    <!-- Hero-Karte mit Start-Button -->
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl mb-8">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+            👩‍🏫 Lehrer-Setup & Fragen-Manager
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Schätzfragen vorbereiten & Spiel öffnen
+          </h2>
+          <p class="text-slate-400 text-sm sm:text-base">
+            Bearbeite die Beispielfragen oder füge eigene hinzu. Mit <strong class="text-white">„Spiel öffnen“</strong> sind alle Fragen gleichzeitig offen: Jeder kann jederzeit den QR-Code scannen und frei wählen, bis du das Spiel schließt.
+          </p>
+        </div>
+
+        <div class="shrink-0">
+          <button type="button" id="btn-start-quiz"
+            class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 active:scale-[0.98] text-white font-black text-lg sm:text-xl shadow-xl shadow-indigo-600/30 transition flex items-center justify-center gap-3 cursor-pointer">
+            <span>Spiel öffnen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Teilnehmerliste -->
+      <div class="mt-6 pt-6 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <label for="allowlist-input" class="lg:col-span-4 text-xs font-bold uppercase tracking-wider text-slate-400 lg:pt-3">
+          Teilnehmerliste (optional)
+        </label>
+        <div class="lg:col-span-8">
+          <textarea id="allowlist-input" rows="3" spellcheck="false" placeholder="Schul-E-Mails der Klasse einfügen, z. B. aus Excel, Outlook oder Teams"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm font-mono text-white outline-none focus:border-indigo-500 resize-y"></textarea>
+          <p id="allowlist-count" class="text-xs text-slate-500 mt-1.5"></p>
+        </div>
+      </div>
+
+      <!-- Anmeldung nur mit Schul-E-Mail -->
+      <div class="mt-6 pt-6 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+        <label for="allowed-domains-input" class="lg:col-span-4 text-xs font-bold uppercase tracking-wider text-slate-400">
+          Nur Schul-E-Mails zulassen (optional)
+        </label>
+        <div class="lg:col-span-8">
+          <input id="allowed-domains-input" type="text" autocapitalize="none" spellcheck="false" placeholder="z. B. htl-villach.at"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm font-semibold text-white outline-none focus:border-indigo-500" />
+          <p class="text-xs text-slate-500 mt-1.5">Domain nach dem @, mehrere mit Komma trennen. Leer lassen = Anmeldung mit Name oder beliebiger E-Mail.</p>
+        </div>
+      </div>
+
+      <!-- JSON Import/Export -->
+      <div class="mt-6 pt-6 border-t border-slate-800">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-export-json"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition flex items-center gap-1.5">
+            <span>⬇️</span> JSON Export
+          </button>
+          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition flex items-center gap-1.5">
+            <span>⬆️</span> JSON Import
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button type="button" id="btn-reset-defaults"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/15 border border-slate-700 hover:border-rose-500/30 text-slate-300 hover:text-rose-300 text-xs sm:text-sm font-semibold transition">
+            Standardfragen wiederherstellen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-Spalten-Editor -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Formular -->
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl lg:sticky lg:top-24">
+        <div class="flex items-center justify-between mb-5">
+          <h3 id="form-title" class="text-xl font-extrabold text-white">Neue Schätzfrage</h3>
+          <button type="button" id="btn-cancel-edit" class="hidden text-xs font-bold text-slate-300 hover:text-white px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700">
+            Abbrechen
+          </button>
+        </div>
+
+        <form id="question-form" class="space-y-4">
+          <input type="hidden" id="edit-question-id" value="" />
+
+          <div>
+            <label for="q-text" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              Fragetext *
+            </label>
+            <textarea id="q-text" rows="3" required placeholder="z. B. Wie hoch ist der Eiffelturm in Paris?"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none text-base text-white transition resize-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="q-answer" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Korrekte Zahl (Lösung) *
+              </label>
+              <input id="q-answer" type="number" step="any" required placeholder="z. B. 330"
+                class="w-full px-4 py-3 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none text-base font-bold text-white transition" />
+            </div>
+
+            <div>
+              <label for="q-unit" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Einheit (optional)
+              </label>
+              <input id="q-unit" type="text" placeholder="z. B. km, m, Jahr"
+                class="w-full px-4 py-3 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none text-base text-white transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="q-fact" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              Fun-Fact / Erklärung (optional)
+            </label>
+            <textarea id="q-fact" rows="2" placeholder="Kurze Erklärung zur Auflösung..."
+              class="w-full px-4 py-3 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none text-sm text-white transition resize-none"></textarea>
+          </div>
+
+          <button type="submit" id="btn-submit-question"
+            class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-600/25 transition cursor-pointer">
+            + Frage hinzufügen
+          </button>
+        </form>
+      </div>
+
+      <!-- Fragenliste -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-lg font-extrabold text-white">
+            Fragenkatalog (<span id="question-count">0</span>)
+          </h3>
+          <span class="text-xs text-slate-400">Reihenfolge per Pfeile anpassbar</span>
+        </div>
+
+        <div id="questions-list" class="space-y-3.5"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       ANSICHT 2: BEAMER-PRÄSENTATIONSMODUS
+  ====================================================================== -->
+  <main id="view-beamer" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- SUB-ANSICHT 2A: OFFENES SPIEL (alle Fragen gleichzeitig offen) -->
+    <section id="beamer-open" class="hidden animate-pop-in">
+      <!-- Nur im gesperrten Zustand: weiter zur Auswertung -->
+      <div id="locked-banner" class="hidden mb-8 p-6 sm:p-8 rounded-3xl bg-slate-900 border-2 border-amber-500/50 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div>
+          <h2 class="text-3xl sm:text-4xl font-black text-white">🔒 Spiel gesperrt</h2>
+          <p class="text-slate-300 text-base sm:text-lg mt-2">Die Lösungen stehen jetzt auf den Handys. Die Plätze erscheinen erst mit der Auswertung.</p>
+        </div>
+        <button type="button" id="btn-show-results"
+          class="w-full sm:w-auto shrink-0 px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.98] text-white font-black text-xl shadow-xl shadow-orange-600/25 transition cursor-pointer">
+          🏆 Auswertung anzeigen
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Linke Karte: QR-Code & Beitritt (bleibt die ganze Zeit sichtbar) -->
+        <div class="lg:col-span-5 lg:sticky lg:top-24 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center shadow-2xl">
+          <h2 id="open-qr-title" class="text-2xl sm:text-3xl font-black text-white mb-1.5">QR-Code scannen!</h2>
+          <p id="open-qr-hint" class="text-sm text-slate-400 mb-5">
+            Einstieg jederzeit möglich, solange das Spiel offen ist.
+          </p>
+
+          <div class="bg-white p-4 rounded-3xl shadow-inner border-4 border-indigo-500/30 mb-5">
+            <div id="lobby-qrcode" class="w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center"></div>
+          </div>
+
+          <div class="w-full space-y-3">
+            <!-- Hinweis-Banner bei lokaler/Sandbox-URL -->
+            <div id="local-url-warning-box" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-left space-y-2">
+              <div class="text-xs font-extrabold text-amber-300">
+                ⚠️ Lokale Datei / Sandbox erkannt
+              </div>
+              <p class="text-[11px] text-slate-300 leading-snug">
+                Damit Handys den QR-Code öffnen können, muss diese HTML-Datei öffentlich erreichbar sein (z. B. über <strong>Netlify Drop</strong> oder <strong>GitHub Pages</strong>). Hinterlege hier deine öffentliche HTTPS-URL:
+              </p>
+              <div class="flex gap-1.5">
+                <input id="public-base-url-input" type="url" placeholder="https://dein-quiz.netlify.app"
+                  class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-800 border border-amber-500/30 text-xs font-mono text-white outline-none focus:border-indigo-500" />
+                <button type="button" id="btn-save-public-url" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0 transition">
+                  OK
+                </button>
+              </div>
+            </div>
+
+            <!-- Raum-Code & Aktionen -->
+            <div class="p-3.5 rounded-2xl bg-slate-800/90 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-left">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Raum-Code</div>
+                <div id="lobby-room-code" class="htl-accent text-2xl sm:text-3xl font-black tracking-widest text-indigo-400">------</div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btn-copy-url-lobby" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">
+                  📋 Link kopieren
+                </button>
+                <button type="button" id="btn-download-qr" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">
+                  ⬇️ QR-Code speichern
+                </button>
+                <button type="button" id="btn-test-student-tab" class="px-3 py-2 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 text-xs font-bold transition">
+                  📱 Handy-Ansicht testen
+                </button>
+              </div>
+            </div>
+            <p id="lobby-url-preview" class="text-[11px] text-slate-500 truncate px-1 font-mono"></p>
+          </div>
+        </div>
+
+        <!-- Rechte Spalte: Fragen, Teilnehmer, Spiel schließen -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-2xl sm:text-3xl font-black text-white" id="open-questions-title">Offene Fragen</h3>
+                <p class="text-slate-400 text-sm mt-1">Reihenfolge frei wählbar, Antworten bleiben bis zum Schluss geheim.</p>
+              </div>
+              <span id="open-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm font-extrabold">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> Spiel offen
+              </span>
+            </div>
+            <div id="open-questions-list" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <h3 class="text-xl sm:text-2xl font-black text-white">
+                Teilnehmer (<span id="open-player-count">0</span>)
+              </h3>
+              <p class="text-sm text-slate-400">
+                <strong id="open-finished-count" class="text-emerald-400">0</strong> haben alle Fragen beantwortet
+              </p>
+            </div>
+            <div id="open-players-grid" class="flex flex-wrap content-start gap-3 min-h-[56px]"></div>
+
+            <div id="open-actions" class="mt-6 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div id="timer-display" class="hidden px-4 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-black text-2xl tabular-nums">
+                  ⏱️ <span id="timer-seconds">30</span>s
+                </div>
+                <button type="button" id="btn-toggle-timer"
+                  title="Danach wird das Spiel automatisch gesperrt" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-slate-300 transition">
+                  ⏱️ In 30s automatisch schließen
+                </button>
+              </div>
+              <button type="button" id="btn-close-game"
+                class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.98] text-white font-black text-lg shadow-xl shadow-orange-600/25 transition flex items-center justify-center gap-2.5 cursor-pointer">
+                <span>🔒</span>
+                <span>Spiel schließen</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUB-ANSICHT 2B: AUSWERTUNG (nur pro Frage) -->
+    <section id="beamer-results" class="hidden animate-pop-in">
+      <div class="max-w-4xl mx-auto">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div>
+            <h2 class="text-4xl sm:text-6xl font-black tracking-tight text-white">Auswertung</h2>
+            <p class="text-slate-400 text-lg mt-2">Jede Frage wird einzeln gewertet.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" id="btn-more-confetti" class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold text-sm transition">
+              🎉 Konfetti
+            </button>
+            <button type="button" id="btn-new-quiz" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+              Neues Quiz / Zurück zum Setup
+            </button>
+          </div>
+        </div>
+        <div id="results-questions-list" class="space-y-8"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       ANSICHT 3: SCHÜLER-SMARTPHONE-ANSICHT (?room=...)
+  ====================================================================== -->
+  <main id="view-student" class="hidden min-h-[100dvh] flex flex-col justify-between max-w-md mx-auto px-4 py-4">
+    <!-- Smartphone Kopfzeile -->
+    <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-4 py-3 shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <div class="htl-logo w-8 h-8 flex items-center justify-center font-black text-sm">?</div>
+        <div>
+          <div class="text-xs font-bold text-slate-400 leading-none">Raum <span id="student-room-label" class="htl-accent text-indigo-400 font-black">------</span></div>
+          <div id="student-name-header" class="font-extrabold text-sm text-white truncate max-w-[150px]">Nicht angemeldet</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="student-conn-label" class="text-[11px] font-semibold text-slate-400">Verbinde...</span>
+        <span id="student-conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+      </div>
+    </div>
+
+    <!-- Countdown (bleibt beim Scrollen sichtbar) -->
+    <div id="student-timer" role="timer" class="hidden sticky top-2 z-20 mt-3 rounded-2xl bg-amber-500 text-slate-950 px-4 py-3 shadow-xl">
+      <div class="flex items-center justify-between gap-3 font-black">
+        <span>⏱️ Spiel schließt gleich!</span>
+        <span class="text-2xl tabular-nums"><span id="student-timer-seconds">30</span>s</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-950/20 rounded-full overflow-hidden mt-2">
+        <div id="student-timer-bar" class="h-full bg-slate-950" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <!-- Smartphone Hauptbereich -->
+    <div class="my-auto py-4">
+      <!-- Schritt 1: Namenseingabe -->
+      <div id="student-step-login" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl animate-pop-in">
+        <div class="text-center mb-6">
+          <div class="text-4xl mb-2">👋</div>
+          <h2 class="text-2xl font-black text-white">Willkommen beim Quiz!</h2>
+          <p class="text-sm text-slate-400 mt-1">
+            <span id="login-subtitle">Melde dich mit deinem vollen Namen oder deiner E-Mail an.</span>
+          </p>
+        </div>
+
+        <form id="student-login-form" class="space-y-4">
+          <div id="login-mode-tabs" class="flex gap-1 p-1 rounded-2xl bg-slate-800">
+            <button type="button" id="btn-login-name" aria-pressed="true" class="flex-1 min-h-[44px] rounded-xl text-sm font-bold transition bg-indigo-600 text-white">Name</button>
+            <button type="button" id="btn-login-email" aria-pressed="false" class="flex-1 min-h-[44px] rounded-xl text-sm font-bold transition text-slate-300">E-Mail</button>
+          </div>
+          <div id="login-fields-name" class="space-y-3">
+            <input id="student-first-input" type="text" maxlength="30" autocomplete="given-name" aria-label="Vorname" placeholder="Vorname" style="font-size: 18px;"
+              class="w-full px-4 py-4 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none font-bold text-center text-white" />
+            <input id="student-last-input" type="text" maxlength="30" autocomplete="family-name" aria-label="Nachname" placeholder="Nachname" style="font-size: 18px;"
+              class="w-full px-4 py-4 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none font-bold text-center text-white" />
+          </div>
+          <p id="login-domain-hint" class="hidden text-sm font-bold text-center text-indigo-200"></p>
+          <div id="login-fields-email" class="hidden">
+            <input id="student-email-input" type="text" inputmode="email" autocapitalize="none" maxlength="80" autocomplete="email" aria-label="E-Mail" placeholder="E-Mail-Adresse" style="font-size: 18px;"
+              class="w-full px-4 py-4 rounded-2xl bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 outline-none font-bold text-center text-white" />
+            <p id="login-email-note" class="mt-3 px-3 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/40 text-sm font-semibold text-center text-indigo-200">
+              ⚠️ Die Schätzung zählt nur, wenn es eine gültige Schul-E-Mail ist.
+            </p>
+          </div>
+          <p id="student-login-error" role="alert" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-sm font-semibold text-rose-200"></p>
+          <button type="submit"
+            class="w-full min-h-[56px] py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-black text-lg shadow-lg shadow-indigo-600/30 transition">
+            Beitreten 🚀
+          </button>
+        </form>
+      </div>
+
+      <!-- Schritt 2: Warten auf Verbindung zum Spiel -->
+      <div id="student-step-waiting" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl text-center animate-pop-in">
+        <div class="text-4xl mb-4 animate-pulse">📡</div>
+        <h2 id="st-waiting-title" class="text-2xl font-black text-white mb-2">Fragen werden geladen...</h2>
+        <p id="st-waiting-text" class="text-slate-400 text-sm">
+          Dauert es länger? Prüfe deine Internetverbindung und den Raum-Code am Beamer.
+        </p>
+      </div>
+
+      <!-- Schritt 3a: Frage auswählen -->
+      <div id="student-step-list" class="hidden animate-pop-in space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
+          <h2 class="text-xl font-black text-white">Wähle eine Frage</h2>
+          <p id="st-list-hint" class="text-sm text-slate-400 mt-1"></p>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-3">
+            <div id="st-list-progress" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div id="st-question-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Schritt 3b: Zahl schätzen -->
+      <div id="student-step-guess" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl animate-pop-in">
+        <button type="button" id="btn-back-to-list" class="mb-4 min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm font-bold text-slate-200">
+          ← Alle Fragen
+        </button>
+        <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-indigo-400 mb-3">
+          <span>Frage <span id="st-q-num">1</span> / <span id="st-q-total">3</span></span>
+          <span id="st-unit-badge" class="hidden px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">Einheit: km</span>
+        </div>
+
+        <h3 id="st-q-text" class="text-xl font-extrabold leading-snug text-white mb-5"></h3>
+
+        <form id="st-guess-form" class="space-y-4">
+          <div>
+            <label for="st-guess-input" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 text-center">
+              Deine Schätzung <span id="st-input-unit-hint"></span>
+            </label>
+            <input id="st-guess-input" type="text" inputmode="decimal" required autocomplete="off" placeholder="Zahl eingeben..."
+              style="font-size: 28px;"
+              class="w-full px-4 py-4 rounded-2xl bg-slate-800 border-2 border-indigo-500/40 focus:border-indigo-500 outline-none font-black text-center text-white tabular-nums" />
+            <div id="st-parsed-preview" class="text-center text-xs text-slate-400 mt-1.5 min-h-[18px]"></div>
+          </div>
+
+          <button type="submit"
+            class="w-full min-h-[58px] py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white font-black text-lg shadow-lg shadow-emerald-600/25 transition">
+            Schätzung absenden ✓
+          </button>
+        </form>
+      </div>
+
+      <!-- Schritt 4: Persönliche Auswertung -->
+      <div id="student-step-final" class="hidden animate-pop-in space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4">
+          <h2 id="st-final-title" class="text-2xl font-black text-white">Spiel beendet!</h2>
+          <p id="st-final-summary" class="text-slate-300"></p>
+        </div>
+        <div id="st-final-questions" class="space-y-3"></div>
+      </div>
+
+      <!-- Spiel abgebrochen -->
+      <div id="student-step-aborted" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl text-center animate-pop-in">
+        <div class="text-4xl mb-4">👋</div>
+        <h2 class="text-2xl font-black text-white mb-2">Spiel abgebrochen</h2>
+        <p class="text-slate-400 text-sm">Die Spielleitung hat dieses Spiel ohne Auswertung beendet.</p>
+      </div>
+    </div>
+
+    <div class="text-center text-[11px] text-slate-500">
+      SchätzMeister Live • Echtzeit-Klassenzimmer-Quiz
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       KLASSISCHES JAVASCRIPT (KEIN type="module", MIT STORAGE-SANDBOX-SCHUTZ)
+  ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * 1. SICHERE STORAGE-KAPSELUNG (mit In-Memory-Fallback für Sandbox/Inkognito/file://)
+       */
+      var memoryLocalStorage = {};
+      var memorySessionStorage = {};
+
+      function safeLocalGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return Object.prototype.hasOwnProperty.call(memoryLocalStorage, key) ? memoryLocalStorage[key] : null;
+        }
+      }
+
+      function safeLocalSet(key, value) {
+        memoryLocalStorage[key] = String(value);
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch (e) { /* In-Memory-Fallback aktiv */ }
+      }
+
+      function safeLocalRemove(key) {
+        delete memoryLocalStorage[key];
+        try {
+          window.localStorage.removeItem(key);
+        } catch (e) { /* In-Memory-Fallback aktiv */ }
+      }
+
+      function safeSessionGet(key) {
+        try {
+          return window.sessionStorage.getItem(key);
+        } catch (e) {
+          return Object.prototype.hasOwnProperty.call(memorySessionStorage, key) ? memorySessionStorage[key] : null;
+        }
+      }
+
+      function safeSessionSet(key, value) {
+        memorySessionStorage[key] = String(value);
+        try {
+          window.sessionStorage.setItem(key, String(value));
+        } catch (e) { /* In-Memory-Fallback aktiv */ }
+      }
+
+      /**
+       * 2. KONSTANTEN & VOREINGESTELLTE BEISPIELFRAGEN
+       */
+      var STORAGE_KEY_QUESTIONS = 'schaetzmeister_v2_questions';
+      var STORAGE_KEY_PUBLIC_URL = 'schaetzmeister_v2_public_url';
+      var STORAGE_KEY_GAME = 'schaetzmeister_v3_game';
+
+      var MQTT_BROKERS = [
+        { name: 'HiveMQ WSS', url: 'wss://broker.hivemq.com:8884/mqtt' },
+        { name: 'EMQX WSS', url: 'wss://broker.emqx.io:8084/mqtt' },
+        { name: 'Mosquitto WSS', url: 'wss://test.mosquitto.org:8081/mqtt' }
+      ];
+      var MQTT_TOPIC_PREFIX = 'schaetzmeister/v3/';
+
+      var DEFAULT_QUESTIONS = [
+        {
+          id: 'q_default_1',
+          text: 'Wie weit ist der Mond durchschnittlich von der Erde entfernt?',
+          answer: 384400,
+          unit: 'km',
+          fact: 'In diese Lücke würden alle anderen Planeten unseres Sonnensystems nebeneinander passen!'
+        },
+        {
+          id: 'q_default_2',
+          text: 'Wie hoch ist der Eiffelturm in Paris inklusive Antennenspitze?',
+          answer: 330,
+          unit: 'm',
+          fact: 'Im Sommer dehnt sich das Eisen bei Hitze um bis zu 15 cm aus.'
+        },
+        {
+          id: 'q_default_3',
+          text: 'In welchem Jahr wurde das allererste iPhone vorgestellt?',
+          answer: 2007,
+          unit: 'Jahr',
+          fact: 'Steve Jobs präsentierte es am 9. Januar 2007 auf der Macworld in San Francisco.'
+        }
+      ];
+
+      /**
+       * 3. GLOBALER SPIELZUSTAND
+       */
+      var questions = [];
+
+      var isStudentMode = false;
+      var roomId = '';
+      var mqttClient = null;
+      var currentBrokerIndex = 0;
+      var brokerFallbackTimer = null;
+      var localBroadcastChannel = null;
+
+      var gamePhase = 'setup'; // 'setup' | 'open' | 'closed' | 'results' | 'aborted'
+      var gameQuestions = []; // Kopie der Fragen für das laufende Spiel
+      var players = {}; // { [id]: { id, name, answers: { [frageIndex]: { value, rev } } } }
+      var removedIds = [];
+      var rejectedIds = []; // Anmeldungen mit schon vergebenem Namen / E-Mail
+      var broadcastTimer = null;
+      var confirmCallback = null;
+      var roundTimerInterval = null;
+      var timerEndsAt = 0; // 0 = kein Countdown aktiv
+
+      // Schüler-State
+      var isTestTab = false;
+      var studentId = '';
+      var studentName = ''; // 'Vorname Nachname' oder E-Mail
+      var loginMode = 'name';
+      var studentAnswers = {}; // { [frageIndex]: { value, rev } }
+      var studentState = null; // letzter Stand vom Beamer
+      var selectedQuestion = -1; // -1 = Fragenliste
+      var studentConfettiFired = false;
+      var unsyncedSince = 0;
+      var studentDeadline = 0; // Ende des Countdowns nach der Uhr dieses Handys
+
+      /**
+       * 4. HILFSFUNKTIONEN
+       */
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatNumberDE(num) {
+        if (typeof num !== 'number' || isNaN(num)) return '0';
+        return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 }).format(num);
+      }
+
+      // --- Anmeldung: 'Vorname Nachname' oder E-Mail, jeweils nur einmal pro Spiel ---
+      function normalizeLogin(str) {
+        return String(str || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 80);
+      }
+
+      function isValidLogin(login) {
+        return login.indexOf('@') !== -1
+          ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login)
+          : /^\S.* .*\S$/.test(login);
+      }
+
+      function isLoginTaken(login) {
+        var key = login.toLocaleLowerCase('de');
+        return Object.keys(players).some(function (id) {
+          return players[id].name.toLocaleLowerCase('de') === key;
+        });
+      }
+
+      // E-Mail-Adressen am Beamer nicht vollständig zeigen
+      function displayName(login) {
+        return login.indexOf('@') === -1 ? login : login.split('@')[0] + '@…';
+      }
+
+      function formatPercentDE(num) {
+        return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(num);
+      }
+
+      function parseLocalizedNumber(rawStr) {
+        if (typeof rawStr === 'number') return rawStr;
+        var s = String(rawStr || '').trim().replace(/\s+/g, '');
+        if (!s) return NaN;
+        // Wenn sowohl Punkt als auch Komma vorkommen (z. B. 384.400,5), Tausenderpunkte entfernen
+        if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else if (s.indexOf(',') !== -1) {
+          s = s.replace(',', '.');
+        } else if (/^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+          // 384.400 ist im Deutschen 384400, nicht 384,4
+          s = s.replace(/\./g, '');
+        }
+        return Number(s);
+      }
+
+      function generateRoomCode() {
+        var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        var code = '';
+        for (var i = 0; i < 6; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return code;
+      }
+
+      function showToast(message, type) {
+        var container = byId('toast-container');
+        if (!container) return;
+
+        var colors = {
+          success: 'bg-emerald-600 text-white border-emerald-400/40',
+          warning: 'bg-amber-500 text-slate-950 border-amber-300/50',
+          error: 'bg-rose-600 text-white border-rose-400/40',
+          info: 'bg-slate-800 text-white border-slate-700'
+        };
+        var cls = colors[type] || colors.info;
+
+        var toast = document.createElement('div');
+        toast.className = 'pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl font-bold text-sm animate-pop-in ' + cls;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(function () {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 260);
+        }, 3200);
+      }
+
+      function initBroadcastChannel() {
+        try {
+          if (typeof window.BroadcastChannel !== 'undefined') {
+            localBroadcastChannel = new window.BroadcastChannel('schaetzmeister_local');
+            localBroadcastChannel.onmessage = function (ev) {
+              var msg = ev.data;
+              if (!msg || msg.roomId !== roomId) return;
+              if (!isStudentMode && msg.type === 'in') {
+                handleIncomingStudentMessage(msg.payload);
+              } else if (isStudentMode && msg.type === 'state') {
+                handleStudentStateUpdate(msg.payload);
+              }
+            };
+          }
+        } catch (e) { /* Fallback über MQTT */ }
+      }
+
+      /**
+       * 5. LEHRER-SETUP & FRAGEN-MANAGER
+       */
+      function loadQuestions() {
+        try {
+          var rawQ = safeLocalGet(STORAGE_KEY_QUESTIONS);
+          if (rawQ) {
+            var parsed = JSON.parse(rawQ);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              questions = parsed;
+            } else {
+              questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+            }
+          } else {
+            questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+          }
+        } catch (e) {
+          questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        }
+
+      }
+
+      function saveQuestions() {
+        try {
+          safeLocalSet(STORAGE_KEY_QUESTIONS, JSON.stringify(questions));
+        } catch (e) { /* Ignorieren */ }
+      }
+
+      function renderQuestionsList() {
+        var listEl = byId('questions-list');
+        var countEl = byId('question-count');
+        if (!listEl || !countEl) return;
+
+        countEl.textContent = questions.length;
+
+        if (questions.length === 0) {
+          listEl.innerHTML =
+            '<div class="bg-slate-900 border border-dashed border-slate-700 rounded-3xl p-8 text-center text-slate-400">' +
+              '<p class="font-bold text-base mb-1">Noch keine Fragen vorhanden</p>' +
+              '<p class="text-xs">Füge links eine Frage hinzu oder lade die Standardfragen.</p>' +
+            '</div>';
+          return;
+        }
+
+        listEl.innerHTML = questions.map(function (q, idx) {
+          var unitStr = q.unit ? ' ' + escapeHTML(q.unit) : '';
+          var factHtml = q.fact
+            ? '<p class="text-xs text-slate-400 mt-2 bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/60">💡 ' + escapeHTML(q.fact) + '</p>'
+            : '';
+
+          return (
+            '<div class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-3xl p-5 shadow-md transition">' +
+              '<div class="flex items-start justify-between gap-4">' +
+                '<div class="flex items-start gap-3.5 min-w-0">' +
+                  '<div class="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-300 font-black text-sm flex items-center justify-center shrink-0 mt-0.5">' +
+                    (idx + 1) +
+                  '</div>' +
+                  '<div class="min-w-0">' +
+                    '<h4 class="font-bold text-base sm:text-lg text-white leading-snug">' + escapeHTML(q.text) + '</h4>' +
+                    '<div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-xs font-extrabold">' +
+                      '<span>Lösung:</span>' +
+                      '<span>' + formatNumberDE(q.answer) + unitStr + '</span>' +
+                    '</div>' +
+                    factHtml +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="flex flex-col sm:flex-row items-center gap-1.5 shrink-0">' +
+                  '<button type="button" data-action="up" data-idx="' + idx + '" ' + (idx === 0 ? 'disabled' : '') +
+                    ' title="Nach oben" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 text-xs font-bold">↑</button>' +
+                  '<button type="button" data-action="down" data-idx="' + idx + '" ' + (idx === questions.length - 1 ? 'disabled' : '') +
+                    ' title="Nach unten" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 text-xs font-bold">↓</button>' +
+                  '<button type="button" data-action="edit" data-idx="' + idx + '" ' +
+                    ' title="Bearbeiten" class="p-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 text-xs font-bold">✎</button>' +
+                  '<button type="button" data-action="delete" data-idx="' + idx + '" ' +
+                    ' title="Löschen" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold">✕</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function handleQuestionFormSubmit(ev) {
+        ev.preventDefault();
+        var editId = byId('edit-question-id').value.trim();
+        var text = byId('q-text').value.trim();
+        var answerVal = parseFloat(byId('q-answer').value); // type="number" liefert immer Punkt-Dezimal
+        var unit = byId('q-unit').value.trim();
+        var fact = byId('q-fact').value.trim();
+
+        if (!text || isNaN(answerVal)) {
+          showToast('Bitte Fragetext und eine gültige Zahl eingeben.', 'warning');
+          return;
+        }
+
+        if (editId) {
+          for (var i = 0; i < questions.length; i++) {
+            if (questions[i].id === editId) {
+              questions[i].text = text;
+              questions[i].answer = answerVal;
+              questions[i].unit = unit;
+              questions[i].fact = fact;
+              break;
+            }
+          }
+          showToast('Frage aktualisiert!', 'success');
+        } else {
+          questions.push({
+            id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            text: text,
+            answer: answerVal,
+            unit: unit,
+            fact: fact
+          });
+          showToast('Neue Schätzfrage hinzugefügt!', 'success');
+        }
+
+        saveQuestions();
+        resetQuestionForm();
+        renderQuestionsList();
+      }
+
+      function resetQuestionForm() {
+        byId('edit-question-id').value = '';
+        byId('q-text').value = '';
+        byId('q-answer').value = '';
+        byId('q-unit').value = '';
+        byId('q-fact').value = '';
+        byId('form-title').textContent = 'Neue Schätzfrage';
+        byId('btn-submit-question').textContent = '+ Frage hinzufügen';
+        byId('btn-cancel-edit').classList.add('hidden');
+      }
+
+      function startEditQuestion(idx) {
+        var q = questions[idx];
+        if (!q) return;
+        byId('edit-question-id').value = q.id;
+        byId('q-text').value = q.text;
+        byId('q-answer').value = q.answer;
+        byId('q-unit').value = q.unit || '';
+        byId('q-fact').value = q.fact || '';
+        byId('form-title').textContent = 'Frage bearbeiten';
+        byId('btn-submit-question').textContent = 'Änderungen speichern';
+        byId('btn-cancel-edit').classList.remove('hidden');
+        byId('q-text').focus();
+      }
+
+      function exportQuestionsJSON() {
+        try {
+          var dataStr = JSON.stringify(questions, null, 2);
+          var blob = new Blob([dataStr], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'schaetzmeister-fragen.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Fragen als schaetzmeister-fragen.json exportiert!', 'success');
+        } catch (e) {
+          showToast('Export fehlgeschlagen.', 'error');
+        }
+      }
+
+      function importQuestionsJSON(ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (loadEv) {
+          try {
+            var parsed = JSON.parse(loadEv.target.result);
+            if (!Array.isArray(parsed) || parsed.length === 0) {
+              throw new Error('Ungültiges Format');
+            }
+            var valid = [];
+            for (var i = 0; i < parsed.length; i++) {
+              var item = parsed[i];
+              var ans = parseLocalizedNumber(item.answer);
+              if (item && item.text && !isNaN(ans)) {
+                valid.push({
+                  id: item.id || ('q_' + Date.now() + '_' + i),
+                  text: String(item.text).trim(),
+                  answer: ans,
+                  unit: item.unit ? String(item.unit).trim() : '',
+                  fact: item.fact ? String(item.fact).trim() : ''
+                });
+              }
+            }
+            if (valid.length === 0) throw new Error('Keine gültigen Fragen');
+            questions = valid;
+            saveQuestions();
+            renderQuestionsList();
+            showToast(valid.length + ' Fragen erfolgreich importiert!', 'success');
+          } catch (err) {
+            showToast('Ungültige JSON-Datei.', 'error');
+          }
+          ev.target.value = '';
+        };
+        reader.readAsText(file);
+      }
+
+      function resetDefaultQuestions() {
+        questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        saveQuestions();
+        resetQuestionForm();
+        renderQuestionsList();
+        showToast('Standardfragen wiederhergestellt.', 'info');
+      }
+
+      /**
+       * 6. URL-ERKENNUNG & QR-CODE-GENERIERUNG (inkl. API-Bild-Fallback)
+       */
+      function isLocalOrSandboxHost() {
+        try {
+          var proto = window.location.protocol;
+          var host = window.location.hostname || '';
+          if (proto === 'file:' || proto === 'blob:' || proto === 'data:' || proto === 'about:') return true;
+          if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+          if (/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(host)) return true;
+          if (host.indexOf('scf.usercontent.goog') !== -1 || host.indexOf('googleusercontent') !== -1 || host.indexOf('webcontainer') !== -1) return true;
+          return false;
+        } catch (e) {
+          return true;
+        }
+      }
+
+      function getCurrentBaseUrl() {
+        var href = '';
+        try {
+          href = window.location.href.split('?')[0].split('#')[0];
+        } catch (e) {
+          href = '';
+        }
+        return href;
+      }
+
+      function getJoinUrl() {
+        var savedPublic = (safeLocalGet(STORAGE_KEY_PUBLIC_URL) || '').trim();
+        var baseUrl = getCurrentBaseUrl();
+
+        if (isLocalOrSandboxHost() && savedPublic) {
+          baseUrl = savedPublic.replace(/\/+$/, '');
+        }
+        return baseUrl + '?room=' + encodeURIComponent(roomId) + '&b=' + currentBrokerIndex;
+      }
+
+      function getLocalTestTabUrl() {
+        var baseUrl = getCurrentBaseUrl();
+        return baseUrl + '?room=' + encodeURIComponent(roomId) + '&b=' + currentBrokerIndex + '&test=1';
+      }
+
+      function renderSingleQRCode(containerEl, urlText, sizePx) {
+        if (!containerEl) return;
+        containerEl.innerHTML = '';
+
+        var renderedWithLib = false;
+        try {
+          if (typeof window.QRCode === 'function') {
+            new window.QRCode(containerEl, {
+              text: urlText,
+              width: sizePx,
+              height: sizePx,
+              colorDark: '#1A1814',
+              colorLight: '#ffffff',
+              correctLevel: window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : 0
+            });
+            renderedWithLib = true;
+          }
+        } catch (e) {
+          renderedWithLib = false;
+        }
+
+        if (!renderedWithLib) {
+          // Zuverlässiger Bild-Fallback über qrserver.com API
+          var img = document.createElement('img');
+          img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + sizePx + 'x' + sizePx + '&data=' + encodeURIComponent(urlText);
+          img.alt = 'QR-Code für Raum ' + roomId;
+          img.width = sizePx;
+          img.height = sizePx;
+          img.className = 'rounded-lg block mx-auto';
+          containerEl.appendChild(img);
+        }
+      }
+
+      function renderAllQRCodes() {
+        var joinUrl = getJoinUrl();
+        var previewEl = byId('lobby-url-preview');
+        if (previewEl) previewEl.textContent = joinUrl;
+
+        renderSingleQRCode(byId('lobby-qrcode'), joinUrl, 224);
+      }
+
+      function copyJoinUrlToClipboard() {
+        var url = getJoinUrl();
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Beitritts-Link kopiert!', 'success');
+        } catch (e) {
+          showToast('Link: ' + url, 'info');
+        }
+        document.body.removeChild(ta);
+      }
+
+      /**
+       * 7. BEAMER LIVE-MODUS & MULTI-BROKER MQTT VERBINDUNG
+       */
+      var TIMER_MS = 30000;
+      var STORAGE_KEY_DOMAINS = 'schaetzmeister_v3_domains';
+      var allowedDomains = []; // leer = jede Anmeldung erlaubt
+      var STORAGE_KEY_ALLOWLIST = 'schaetzmeister_v3_allowlist';
+      var allowList = []; // Teilnehmerliste (E-Mails), leer = keine Liste
+      var notListedIds = []; // Anmeldungen, die nicht auf der Liste stehen
+
+      // Holt alle E-Mails aus eingefügtem Text, egal ob aus Excel, Outlook oder Teams
+      function parseEmailList(text) {
+        var found = String(text || '').toLowerCase().match(/[^\s@<>,;:"'()\[\]]+@[^\s@<>,;:"'()\[\]]+\.[a-z]{2,}/g) || [];
+        return found.filter(function (e, i) { return found.indexOf(e) === i; });
+      }
+
+      function isOnAllowList(login) {
+        return allowList.length === 0 || allowList.indexOf(login.toLowerCase()) !== -1;
+      }
+
+      function updateAllowListCount() {
+        var n = parseEmailList(byId('allowlist-input').value).length;
+        byId('allowlist-count').textContent = n === 0
+          ? 'Keine Liste: Jede passende Anmeldung wird angenommen.'
+          : n + ' E-Mail' + (n === 1 ? '' : 's') + ' auf der Liste. Nur diese können mitspielen, jede einmal.';
+      }
+
+
+      // "htl-villach.at, @edu.htl-villach.at" -> ['htl-villach.at', 'edu.htl-villach.at']
+      function parseDomains(str) {
+        return String(str || '').toLowerCase().split(/[\s,;]+/).map(function (d) {
+          return d.replace(/^@+/, '');
+        }).filter(function (d) {
+          return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d);
+        });
+      }
+
+      // Nur E-Mails mit erlaubter Domain (Subdomains zählen mit)
+      function isLoginAllowed(login, domains) {
+        if (!domains || domains.length === 0) return true;
+        var at = login.lastIndexOf('@');
+        if (at === -1) return false;
+        var d = login.slice(at + 1).toLowerCase();
+        return domains.some(function (x) { return d === x || d.slice(-(x.length + 1)) === '.' + x; });
+      }
+
+      var TIMER_GRACE_MS = 1500;
+
+      function showScreen(screenName) {
+        // 'setup' | 'open' (auch gesperrt) | 'results'
+        var isSetup = screenName === 'setup';
+        byId('view-setup').classList.toggle('hidden', !isSetup);
+        byId('view-beamer').classList.toggle('hidden', isSetup);
+        byId('btn-open-student-join').classList.toggle('hidden', !isSetup);
+        byId('btn-back-to-setup').classList.toggle('hidden', screenName !== 'open');
+        byId('beamer-open').classList.toggle('hidden', screenName !== 'open');
+        byId('beamer-results').classList.toggle('hidden', screenName !== 'results');
+
+        if (isSetup) {
+          if (!isGameLive()) {
+            byId('mqtt-status-badge').classList.add('hidden');
+            byId('mqtt-status-badge').classList.remove('flex');
+          }
+          updateResumeBanner();
+        }
+        window.scrollTo(0, 0);
+      }
+
+      // QR-Code als großes PNG zum Ausdrucken: Titel, QR-Code, Raum-Code und Link
+      function downloadQRCode() {
+        if (typeof window.QRCode !== 'function') {
+          showToast('QR-Code konnte nicht erstellt werden. Nutze „Link kopieren“.', 'error');
+          return;
+        }
+        var url = getJoinUrl();
+        var tmp = document.createElement('div');
+        tmp.style.cssText = 'position:fixed;left:-10000px;top:0;';
+        document.body.appendChild(tmp);
+        try {
+          new window.QRCode(tmp, {
+            text: url, width: 900, height: 900, colorDark: '#000000', colorLight: '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : 0
+          });
+          var qr = tmp.querySelector('canvas');
+          if (!qr) throw new Error('kein Canvas');
+
+          var W = 1100, H = 1480;
+          var c = document.createElement('canvas');
+          c.width = W;
+          c.height = H;
+          var g = c.getContext('2d');
+          var font = '"Outfit", Arial, sans-serif';
+          g.fillStyle = '#ffffff';
+          g.fillRect(0, 0, W, H);
+          g.fillStyle = '#FFE843';
+          g.fillRect(0, 0, W, 24);
+          g.textAlign = 'center';
+          g.fillStyle = '#1A1814';
+          g.font = '800 64px ' + font;
+          g.fillText('SchätzMeister Live', W / 2, 120);
+          g.font = '500 34px ' + font;
+          g.fillStyle = '#57524a';
+          g.fillText('QR-Code scannen und mitschätzen!', W / 2, 175);
+          g.imageSmoothingEnabled = false;
+          g.drawImage(qr, 100, 220, 900, 900);
+          g.fillStyle = '#57524a';
+          g.font = '600 34px ' + font;
+          g.fillText('RAUM-CODE', W / 2, 1210);
+          g.fillStyle = '#1A1814';
+          g.font = '900 120px ' + font;
+          g.fillText(roomId, W / 2, 1330);
+          g.fillStyle = '#7b766c';
+          var size = 28;
+          do {
+            g.font = '400 ' + size + 'px ' + font;
+            size -= 2;
+          } while (g.measureText(url).width > W - 80 && size > 12);
+          g.fillText(url, W / 2, 1410);
+
+          var a = document.createElement('a');
+          a.href = c.toDataURL('image/png');
+          a.download = 'schaetzmeister-qr-' + roomId + '.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          if (isLocalOrSandboxHost() && !(safeLocalGet(STORAGE_KEY_PUBLIC_URL) || '').trim()) {
+            showToast('Achtung: Dieser QR-Code zeigt auf eine lokale Datei, Handys können ihn nicht öffnen.', 'warning');
+          } else {
+            showToast('QR-Code gespeichert: schaetzmeister-qr-' + roomId + '.png', 'success');
+          }
+        } catch (e) {
+          showToast('QR-Code konnte nicht gespeichert werden. Nutze „Link kopieren“.', 'error');
+        }
+        document.body.removeChild(tmp);
+      }
+
+      function confirmDialog(title, text, okLabel, onConfirm) {
+        byId('confirm-title').textContent = title;
+        byId('confirm-text').textContent = text;
+        byId('btn-confirm-ok').textContent = okLabel;
+        confirmCallback = onConfirm;
+        byId('confirm-modal').classList.remove('hidden');
+        byId('confirm-modal').classList.add('flex');
+        byId('btn-confirm-cancel').focus();
+      }
+
+      function closeConfirmDialog() {
+        confirmCallback = null;
+        byId('confirm-modal').classList.add('hidden');
+        byId('confirm-modal').classList.remove('flex');
+      }
+
+      // --- Spielstand sichern, damit ein Neuladen der Beamer-Seite nichts löscht ---
+      function saveGame() {
+        safeLocalSet(STORAGE_KEY_GAME, JSON.stringify({
+          roomId: roomId,
+          brokerIndex: currentBrokerIndex,
+          phase: gamePhase,
+          questions: gameQuestions,
+          players: players,
+          removedIds: removedIds,
+          timerEndsAt: timerEndsAt,
+          allowedDomains: allowedDomains,
+          allowList: allowList,
+          notListedIds: notListedIds,
+          savedAt: Date.now()
+        }));
+        safeSessionSet('sm_host_room', roomId);
+      }
+
+      function loadSavedGame() {
+        try {
+          var g = JSON.parse(safeLocalGet(STORAGE_KEY_GAME) || 'null');
+          if (!g || !g.roomId || !Array.isArray(g.questions) || !g.players) return null;
+          if (['open', 'closed', 'results'].indexOf(g.phase) === -1) return null;
+          return g;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function clearSavedGame() {
+        safeLocalRemove(STORAGE_KEY_GAME);
+        safeSessionSet('sm_host_room', '');
+      }
+
+      // Läuft in diesem Tab gerade ein Spiel (Verbindung offen)?
+      function isGameLive() {
+        return gamePhase === 'open' || gamePhase === 'closed' || gamePhase === 'results';
+      }
+
+      function updateResumeBanner() {
+        var live = isGameLive();
+        var g = live ? null : loadSavedGame();
+        var show = live || (!!g && g.phase !== 'results');
+        byId('resume-banner').classList.toggle('hidden', !show);
+        if (!show) return;
+        var phase = live ? gamePhase : g.phase;
+        var state = phase === 'open' ? 'Spiel läuft' : phase === 'closed' ? 'Spiel gesperrt' : 'Auswertung';
+        byId('resume-title').textContent = live ? state + ' im Hintergrund' : 'Es ist noch ein Spiel offen';
+        byId('resume-info').textContent = 'Raum ' + (live ? roomId : g.roomId) + ' · ' +
+          Object.keys(live ? players : g.players).length + ' Teilnehmer' +
+          (live ? ' · Änderungen hier gelten erst fürs nächste Spiel.' : '');
+        byId('btn-resume-game').textContent = live ? (phase === 'results' ? 'Zur Auswertung zurück' : 'Zum Spiel zurück') : 'Spiel fortsetzen';
+      }
+
+      // Logo: zu den Einstellungen, ohne das Spiel zu beenden
+      function goToSettings() {
+        if (byId('view-setup').classList.contains('hidden') === false) return;
+        loadQuestions();
+        renderQuestionsList();
+        showScreen('setup');
+      }
+
+      function backToGame() {
+        showScreen(gamePhase === 'results' ? 'results' : 'open');
+        if (gamePhase !== 'results') renderOpenGame();
+      }
+
+      function resumeGame(g) {
+        roomId = g.roomId;
+        currentBrokerIndex = g.brokerIndex || 0;
+        gameQuestions = g.questions;
+        players = g.players;
+        removedIds = g.removedIds || [];
+        gamePhase = g.phase;
+        timerEndsAt = gamePhase === 'open' ? (g.timerEndsAt || 0) : 0;
+        allowedDomains = g.allowedDomains || [];
+        allowList = g.allowList || [];
+        notListedIds = g.notListedIds || [];
+        enterGameScreen();
+      }
+
+      function startLiveQuiz() {
+        if (!questions || questions.length === 0) {
+          showToast('Bitte lege zuerst mindestens eine Schätzfrage an!', 'warning');
+          return;
+        }
+        if (isGameLive()) {
+          // Altes Spiel sauber beenden, damit keine Handys darin hängen bleiben
+          if (gamePhase !== 'results') {
+            gamePhase = 'aborted';
+            broadcastGameState();
+          }
+          disconnectMQTT(false);
+        }
+        roomId = generateRoomCode();
+        currentBrokerIndex = 0;
+        gameQuestions = JSON.parse(JSON.stringify(questions));
+        players = {};
+        removedIds = [];
+        rejectedIds = [];
+        var listText = byId('allowlist-input').value;
+        allowList = parseEmailList(listText);
+        if (listText.trim() && allowList.length === 0) {
+          showToast('In der Teilnehmerliste wurde keine gültige E-Mail gefunden.', 'warning');
+          return;
+        }
+        safeLocalSet(STORAGE_KEY_ALLOWLIST, listText);
+        notListedIds = [];
+        allowedDomains = parseDomains(byId('allowed-domains-input').value);
+        byId('allowed-domains-input').value = allowedDomains.join(', ');
+        safeLocalSet(STORAGE_KEY_DOMAINS, allowedDomains.join(', '));
+        gamePhase = 'open';
+        timerEndsAt = 0;
+        enterGameScreen();
+      }
+
+      function enterGameScreen() {
+        saveGame();
+
+        // ZUERST sofort die Oberfläche umschalten (blockiert niemals!)
+        byId('lobby-room-code').textContent = roomId;
+        var isLocal = isLocalOrSandboxHost();
+        byId('local-url-warning-box').classList.toggle('hidden', !isLocal);
+        if (isLocal) byId('public-base-url-input').value = safeLocalGet(STORAGE_KEY_PUBLIC_URL) || '';
+
+        if (gamePhase === 'results') {
+          renderResults();
+        } else {
+          showScreen('open');
+          renderOpenGame();
+        }
+        runRoundTimer();
+
+        // Danach QR-Code und Echtzeit-Verbindung abgesichert starten
+        try {
+          renderAllQRCodes();
+        } catch (qrErr) {
+          console.warn('QR-Code Fehler:', qrErr);
+        }
+        try {
+          connectHostMQTT();
+        } catch (mqttErr) {
+          console.warn('MQTT Fehler:', mqttErr);
+          updateMqttBadge('local', 'Lokaler Tab-Modus');
+        }
+        broadcastGameState();
+      }
+
+      function updateMqttBadge(status, text) {
+        var badge = byId('mqtt-status-badge');
+        var dot = byId('mqtt-status-dot');
+        var label = byId('mqtt-status-text');
+        if (!badge || !dot || !label) return;
+
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+        label.textContent = text;
+
+        dot.className = 'w-2.5 h-2.5 rounded-full ';
+        if (status === 'connected') dot.className += 'bg-emerald-500';
+        else if (status === 'connecting') dot.className += 'bg-amber-400 animate-pulse';
+        else if (status === 'local') dot.className += 'bg-sky-400';
+        else dot.className += 'bg-rose-500';
+      }
+
+      function disconnectMQTT(force) {
+        if (brokerFallbackTimer) {
+          clearTimeout(brokerFallbackTimer);
+          brokerFallbackTimer = null;
+        }
+        if (mqttClient) {
+          var old = mqttClient;
+          mqttClient = null;
+          try { old.end(force); } catch (e) {}
+        }
+      }
+
+      function connectHostMQTT() {
+        disconnectMQTT(true);
+
+        if (typeof window.mqtt === 'undefined' || typeof window.mqtt.connect !== 'function') {
+          updateMqttBadge('local', 'Lokaler Tab-Modus');
+          return;
+        }
+
+        var broker = MQTT_BROKERS[currentBrokerIndex];
+        updateMqttBadge('connecting', 'Verbinde (' + broker.name + ')...');
+
+        // QR-Code auf aktuellen Broker-Index aktualisieren
+        try { renderAllQRCodes(); } catch (e) {}
+
+        var clientId = 'sm_host_' + roomId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        var inTopic = MQTT_TOPIC_PREFIX + roomId + '/in';
+
+        brokerFallbackTimer = setTimeout(function () {
+          if (!mqttClient || !mqttClient.connected) {
+            currentBrokerIndex = (currentBrokerIndex + 1) % MQTT_BROKERS.length;
+            connectHostMQTT();
+          }
+        }, 5500);
+
+        var client = window.mqtt.connect(broker.url, {
+          clientId: clientId,
+          clean: true,
+          reconnectPeriod: 2500,
+          connectTimeout: 5000
+        });
+        mqttClient = client;
+
+        client.on('connect', function () {
+          if (client !== mqttClient) return;
+          if (brokerFallbackTimer) {
+            clearTimeout(brokerFallbackTimer);
+            brokerFallbackTimer = null;
+          }
+          updateMqttBadge('connected', 'Live (' + broker.name + ')');
+          client.subscribe(inTopic, { qos: 1 });
+          saveGame();
+          broadcastGameState();
+        });
+
+        client.on('reconnect', function () {
+          if (client === mqttClient) updateMqttBadge('connecting', 'Verbinde neu...');
+        });
+
+        client.on('error', function () {
+          if (client === mqttClient) updateMqttBadge('error', 'Verbindungsfehler...');
+        });
+
+        client.on('message', function (topic, payload) {
+          if (client !== mqttClient || topic !== inTopic) return;
+          try {
+            handleIncomingStudentMessage(JSON.parse(payload.toString()));
+          } catch (e) {
+            console.warn('Ungültige Nachricht:', e);
+          }
+        });
+      }
+
+      /**
+       * Schüler senden immer ihren kompletten Stand ('sync': Name + alle Antworten).
+       * Dadurch ist jede Nachricht beliebig oft wiederholbar, und nach einem
+       * Verbindungsabbruch geht nichts verloren. 'rev' ist der Zeitstempel einer
+       * Antwort auf dem Handy: die jüngere Version gewinnt.
+       */
+      function handleIncomingStudentMessage(msg) {
+        if (!msg || gamePhase === 'setup' || gamePhase === 'aborted') return;
+
+        if (msg.action === 'sync' && gamePhase === 'open') {
+          var id = String(msg.id || '');
+          var name = normalizeLogin(msg.name);
+          if (!/^st_[a-z0-9_]{1,60}$/i.test(id) || !isValidLogin(name) || !isLoginAllowed(name, allowedDomains)) return;
+
+          if (!players[id] && !isOnAllowList(name)) {
+            if (notListedIds.indexOf(id) === -1) notListedIds.push(id);
+            notListedIds = notListedIds.slice(-100);
+          } else if (!players[id] && isLoginTaken(name)) {
+            // Name/E-Mail gehört schon einem anderen Handy: Anmeldung ablehnen
+            if (rejectedIds.indexOf(id) === -1) rejectedIds.push(id);
+            rejectedIds = rejectedIds.slice(-100);
+          } else if (removedIds.indexOf(id) === -1) {
+            if (!players[id]) {
+              players[id] = { id: id, name: name, answers: {} };
+              showToast(displayName(name) + ' ist beigetreten!', 'success');
+            }
+
+            var list = Array.isArray(msg.answers) ? msg.answers : [];
+            for (var i = 0; i < list.length; i++) {
+              var a = list[i];
+              if (!a || !gameQuestions[a.q] || typeof a.value !== 'number' || !isFinite(a.value)) continue;
+              var rev = Number(a.rev) || 0;
+              var prev = players[id].answers[a.q];
+              if (!prev || rev > prev.rev) players[id].answers[a.q] = { value: a.value, rev: rev };
+            }
+            saveGame();
+            renderOpenGame();
+          }
+        }
+        scheduleBroadcast();
+      }
+
+      // Viele Nachrichten kurz hintereinander zu einer Statusmeldung bündeln
+      function scheduleBroadcast() {
+        if (broadcastTimer) return;
+        broadcastTimer = setTimeout(function () {
+          broadcastTimer = null;
+          broadcastGameState();
+        }, 200);
+      }
+
+      function buildStatePayload() {
+        var isResults = gamePhase === 'results';
+        var isOver = isResults || gamePhase === 'closed';
+        var state = {
+          phase: gamePhase,
+          questions: gameQuestions.map(function (q) {
+            // Lösungen verlassen den Beamer-Rechner erst nach dem Schließen
+            return isOver
+              ? { text: q.text, unit: q.unit || '', answer: q.answer, fact: q.fact || '' }
+              : { text: q.text, unit: q.unit || '' };
+          }),
+          domains: allowedDomains,
+          // Die Liste selbst bleibt auf dem Beamer-Rechner
+          emailOnly: allowList.length > 0 || allowedDomains.length > 0,
+          timestamp: Date.now()
+        };
+
+        if (gamePhase === 'open') {
+          // Empfangsbestätigung je Schüler: { id: { frageIndex: rev } }
+          state.removed = removedIds;
+          state.rejected = rejectedIds;
+          state.notListed = notListedIds;
+          // Restzeit statt Uhrzeit, weil Handy-Uhren abweichen können
+          if (timerEndsAt) state.timerMs = Math.max(0, timerEndsAt - Date.now());
+          state.received = {};
+          Object.keys(players).forEach(function (id) {
+            state.received[id] = {};
+            Object.keys(players[id].answers).forEach(function (q) {
+              state.received[id][q] = players[id].answers[q].rev;
+            });
+          });
+        }
+
+        if (isOver) {
+          // Auf die Handys gehen nur IDs, keine Namen oder E-Mails
+          state.results = {};
+          computeResults().forEach(function (rq, qi) {
+            rq.entries.forEach(function (en) {
+              if (!state.results[en.id]) state.results[en.id] = {};
+              state.results[en.id][qi] = { guess: en.guess, absDiff: en.absDiff };
+              // Platzierung erst, wenn die Auswertung am Beamer läuft
+              if (isResults) {
+                state.results[en.id][qi].rank = en.rank;
+                state.results[en.id][qi].of = rq.entries.length;
+              }
+            });
+          });
+        }
+        return state;
+      }
+
+      function broadcastGameState() {
+        if (gamePhase === 'setup') return;
+        var statePayload = buildStatePayload();
+
+        // 1. Über MQTT (retain: true, damit später Scannende den Stand sofort erhalten)
+        if (mqttClient && mqttClient.connected) {
+          try {
+            mqttClient.publish(
+              MQTT_TOPIC_PREFIX + roomId + '/state',
+              JSON.stringify(statePayload),
+              { qos: 1, retain: true }
+            );
+          } catch (e) {}
+        }
+
+        // 2. Über BroadcastChannel (für lokale Tests in einem zweiten Tab)
+        if (localBroadcastChannel) {
+          try {
+            localBroadcastChannel.postMessage({ roomId: roomId, type: 'state', payload: statePayload });
+          } catch (e) {}
+        }
+      }
+
+      /**
+       * 8. OFFENES SPIEL & AUSWERTUNG
+       */
+      function getPlayerList() {
+        return Object.keys(players).map(function (k) { return players[k]; });
+      }
+
+      function renderOpenGame() {
+        var list = getPlayerList();
+        var total = gameQuestions.length;
+        var finished = list.filter(function (p) { return Object.keys(p.answers).length >= total; }).length;
+
+        var locked = gamePhase === 'closed';
+        byId('locked-banner').classList.toggle('hidden', !locked);
+        byId('open-actions').classList.toggle('hidden', locked);
+        byId('open-badge').classList.toggle('hidden', locked);
+        byId('open-questions-title').textContent = locked ? 'Fragen' : 'Offene Fragen';
+        byId('open-qr-title').textContent = locked ? 'Einstieg beendet' : 'QR-Code scannen!';
+        byId('open-qr-hint').textContent = locked
+          ? 'Es sind keine Antworten mehr möglich.'
+          : 'Einstieg jederzeit möglich, solange das Spiel offen ist.';
+
+        byId('open-player-count').textContent = list.length;
+        if (!byId('view-setup').classList.contains('hidden')) updateResumeBanner();
+        byId('open-finished-count').textContent = finished;
+
+        byId('open-questions-list').innerHTML = gameQuestions.map(function (q, qi) {
+          var count = list.filter(function (p) { return p.answers[qi] !== undefined; }).length;
+          var pct = list.length > 0 ? Math.round((count / list.length) * 100) : 0;
+          return (
+            '<div class="rounded-2xl bg-slate-800/60 border border-slate-700/80 p-4 sm:p-5">' +
+              '<div class="flex items-start gap-4">' +
+                '<div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center shrink-0">' + (qi + 1) + '</div>' +
+                '<div class="min-w-0 flex-1">' +
+                  '<div class="font-extrabold text-lg sm:text-2xl text-white leading-snug">' + escapeHTML(q.text) + '</div>' +
+                  '<div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">' +
+                    '<span class="text-slate-400">' + (q.unit ? 'Einheit: ' + escapeHTML(q.unit) : '') + '</span>' +
+                    '<span class="font-bold text-emerald-400 tabular-nums">' + count + ' von ' + list.length + ' beantwortet</span>' +
+                  '</div>' +
+                  '<div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mt-2">' +
+                    '<div class="h-full bg-emerald-500" style="width: ' + pct + '%"></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        var grid = byId('open-players-grid');
+        if (list.length === 0) {
+          grid.innerHTML = '<p class="text-sm text-slate-400">Noch niemand dabei. Einfach den QR-Code scannen und loslegen.</p>';
+          return;
+        }
+        grid.innerHTML = list.map(function (p) {
+          var n = Object.keys(p.answers).length;
+          var done = n >= total;
+          return (
+            '<div class="pl-4 pr-2.5 py-2 rounded-2xl border font-extrabold text-base flex items-center gap-2.5 ' +
+              (done ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-200') + '">' +
+              '<span title="' + escapeHTML(p.name) + '">' + escapeHTML(displayName(p.name)) + '</span>' +
+              '<span class="text-sm font-bold tabular-nums ' + (done ? 'text-emerald-400' : 'text-slate-400') + '">' + (done ? '✓ ' : '') + n + '/' + total + '</span>' +
+              (locked ? '' : '<button type="button" data-remove-player="' + escapeHTML(p.id) + '" title="Entfernen" aria-label="' + escapeHTML(displayName(p.name)) + ' entfernen" ' +
+                'class="w-6 h-6 rounded-lg hover:bg-rose-600 text-slate-400 hover:text-white text-xs flex items-center justify-center transition">✕</button>') +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function toggleRoundTimer() {
+        if (gamePhase !== 'open') return;
+        timerEndsAt = timerEndsAt ? 0 : Date.now() + TIMER_MS;
+        saveGame();
+        runRoundTimer();
+        broadcastGameState();
+      }
+
+      // Zeigt den Countdown an und sperrt das Spiel am Ende automatisch
+      function runRoundTimer() {
+        clearInterval(roundTimerInterval);
+        roundTimerInterval = null;
+        byId('timer-display').classList.toggle('hidden', !timerEndsAt);
+        byId('btn-toggle-timer').textContent = timerEndsAt ? 'Countdown stoppen' : '⏱️ In 30s automatisch schließen';
+        if (!timerEndsAt) return;
+
+        function tick() {
+          var left = timerEndsAt - Date.now();
+          byId('timer-seconds').textContent = Math.max(0, Math.ceil(left / 1000));
+          // Kurze Nachfrist, damit in letzter Sekunde Abgeschicktes noch ankommt
+          if (left <= -TIMER_GRACE_MS) closeGame();
+        }
+        roundTimerInterval = setInterval(tick, 200);
+        tick();
+      }
+
+      function stopRoundTimer() {
+        timerEndsAt = 0;
+        runRoundTimer();
+      }
+
+      function askCloseGame() {
+        var list = getPlayerList();
+        var open = list.filter(function (p) { return Object.keys(p.answers).length < gameQuestions.length; }).length;
+        var text = list.length === 0
+          ? 'Es hat noch niemand teilgenommen.'
+          : open === 0
+            ? 'Alle ' + list.length + ' Teilnehmer haben alle Fragen beantwortet.'
+            : open + ' von ' + list.length + ' Teilnehmern haben noch nicht alle Fragen beantwortet.';
+        confirmDialog('Spiel schließen?', text + ' Danach sind keine Antworten mehr möglich und die Handys zeigen die Lösungen.', 'Spiel schließen', closeGame);
+      }
+
+      function closeGame() {
+        if (gamePhase !== 'open') return;
+        stopRoundTimer();
+        closeConfirmDialog();
+        gamePhase = 'closed';
+        saveGame();
+        renderOpenGame();
+        window.scrollTo(0, 0);
+        broadcastGameState();
+      }
+
+      function showResults() {
+        if (gamePhase !== 'closed') return;
+        gamePhase = 'results';
+        saveGame();
+        renderResults();
+        broadcastGameState();
+      }
+
+      /**
+       * Rangliste je Frage, sortiert nach Abweichung. Gleich gute Schätzungen
+       * teilen sich den Platz: wann jemand eingestiegen ist, spielt keine Rolle.
+       */
+      function computeResults() {
+        var list = getPlayerList();
+        return gameQuestions.map(function (q, qi) {
+          var entries = list.filter(function (p) { return !!p.answers[qi]; }).map(function (p) {
+            var guess = p.answers[qi].value;
+            var absDiff = Math.abs(guess - q.answer);
+            var rel = q.answer !== 0 ? (absDiff / Math.abs(q.answer)) * 100 : (absDiff === 0 ? 0 : 100);
+            return { id: p.id, name: p.name, guess: guess, absDiff: absDiff, relDiffPct: rel };
+          });
+          entries.sort(function (a, b) { return a.absDiff - b.absDiff || a.name.localeCompare(b.name, 'de'); });
+          entries.forEach(function (en, i) {
+            en.rank = i > 0 && entries[i - 1].absDiff === en.absDiff ? entries[i - 1].rank : i + 1;
+          });
+          return { text: q.text, unit: q.unit || '', answer: q.answer, fact: q.fact || '', entries: entries };
+        });
+      }
+
+      function rankBadge(rank) {
+        return rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank + '.';
+      }
+
+      function renderResultRow(en, unit) {
+        var u = unit ? ' ' + escapeHTML(unit) : '';
+        var diffText = en.absDiff === 0
+          ? 'Volltreffer!'
+          : 'Abweichung: ± ' + formatNumberDE(en.absDiff) + u + ' (' + formatPercentDE(en.relDiffPct) + ' %)';
+        return (
+          '<div class="flex items-center gap-3 sm:gap-4 rounded-2xl border px-4 py-3 ' +
+            (en.rank === 1 ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-800/60 border-slate-700/80') + '">' +
+            '<span class="w-8 text-center text-lg font-black shrink-0">' + rankBadge(en.rank) + '</span>' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="font-extrabold text-white truncate" title="' + escapeHTML(en.name) + '">' + escapeHTML(displayName(en.name)) + '</div>' +
+              '<div class="text-xs sm:text-sm text-slate-400">' + diffText + '</div>' +
+            '</div>' +
+            '<div class="text-right font-black text-white text-base sm:text-xl tabular-nums">' + formatNumberDE(en.guess) + '<span class="text-sm font-semibold text-slate-400">' + u + '</span></div>' +
+          '</div>'
+        );
+      }
+
+      function renderResults() {
+        var TOP = 5;
+        byId('results-questions-list').innerHTML = computeResults().map(function (q, qi) {
+          var rows = q.entries.map(function (en) { return renderResultRow(en, q.unit); });
+          var body = rows.length === 0
+            ? '<p class="text-slate-400 text-center py-3">Keine Schätzung abgegeben.</p>'
+            : rows.slice(0, TOP).join('');
+          if (rows.length > TOP) {
+            body +=
+              '<details><summary class="cursor-pointer py-2 text-sm font-bold text-indigo-300">Weitere ' + (rows.length - TOP) + ' Schätzungen anzeigen</summary>' +
+              '<div class="space-y-2.5 pt-2">' + rows.slice(TOP).join('') + '</div></details>';
+          }
+          return (
+            '<div class="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">' +
+              '<div class="htl-solution p-6 sm:p-8 text-center">' +
+                '<p class="font-bold text-base sm:text-xl text-indigo-100">' + (qi + 1) + '. ' + escapeHTML(q.text) + '</p>' +
+                '<div class="mt-2 text-4xl sm:text-6xl font-black tracking-tight">' + formatNumberDE(q.answer) +
+                  (q.unit ? ' <span class="text-xl sm:text-3xl font-bold text-indigo-200">' + escapeHTML(q.unit) + '</span>' : '') + '</div>' +
+                (q.fact ? '<p class="mt-4 text-sm sm:text-base text-indigo-50">💡 ' + escapeHTML(q.fact) + '</p>' : '') +
+              '</div>' +
+              '<div class="p-4 sm:p-6 space-y-2.5">' + body + '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        showScreen('results');
+
+        if (getPlayerList().length > 0) setTimeout(fireConfetti, 500);
+      }
+
+      function fireConfetti() {
+        try {
+          if (typeof window.confetti === 'function') {
+            window.confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 }, colors: ['#FFE843', '#ffffff', '#a6a196'] });
+          }
+        } catch (e) {}
+      }
+
+      function returnToSetup() {
+        stopRoundTimer();
+        if (broadcastTimer) {
+          clearTimeout(broadcastTimer);
+          broadcastTimer = null;
+        }
+        if (gamePhase === 'open' || gamePhase === 'closed') {
+          // Handys informieren, damit niemand ins Leere weiterschätzt
+          gamePhase = 'aborted';
+          broadcastGameState();
+        }
+        gamePhase = 'setup';
+        clearSavedGame();
+        disconnectMQTT(false); // false: letzte Nachricht noch zustellen
+        showScreen('setup');
+      }
+
+      /**
+       * 9. SCHÜLER-SMARTPHONE-LOGIK (?room=...)
+       */
+      // Auf echten Handys localStorage (erneutes Scannen = gleiche Person),
+      // im Test-Tab sessionStorage (jeder Tab = eigene Person).
+      function studentGet(key) {
+        return (isTestTab ? safeSessionGet : safeLocalGet)('sm_' + key + '_' + roomId);
+      }
+
+      function studentSet(key, value) {
+        (isTestTab ? safeSessionSet : safeLocalSet)('sm_' + key + '_' + roomId, value);
+      }
+
+      function newStudentId() {
+        return 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function initStudentMode(roomParam, brokerParam, testParam) {
+        isStudentMode = true;
+        roomId = roomParam.trim().toUpperCase();
+        // Test-Tabs (jeder Tab = eigene Person) nur im Browser der Spielleitung zulassen,
+        // sonst könnte man sich mit "&test=1" am selben Handy mehrfach anmelden
+        var hostGame = loadSavedGame();
+        isTestTab = testParam === '1' && !!hostGame && hostGame.roomId === roomId;
+
+        var parsedBrokerIdx = parseInt(brokerParam, 10);
+        currentBrokerIndex = (parsedBrokerIdx >= 0 && parsedBrokerIdx < MQTT_BROKERS.length) ? parsedBrokerIdx : 0;
+
+        byId('host-header').classList.add('hidden');
+        byId('view-setup').classList.add('hidden');
+        byId('view-beamer').classList.add('hidden');
+        byId('view-student').classList.remove('hidden');
+        byId('student-room-label').textContent = roomId;
+
+        studentId = studentGet('student_id') || newStudentId();
+        studentSet('student_id', studentId);
+        studentName = studentGet('student_name') || '';
+        try {
+          studentAnswers = JSON.parse(studentGet('student_answers') || '{}') || {};
+        } catch (e) {
+          studentAnswers = {};
+        }
+
+        renderStudent();
+        connectStudentMQTT();
+        syncWithHost();
+        setInterval(updateStudentTimer, 200);
+
+        // Unbestätigte Antworten so lange nachsenden, bis der Beamer sie quittiert
+        setInterval(function () {
+          if (!studentNeedsSync()) {
+            unsyncedSince = 0;
+            return;
+          }
+          if (!unsyncedSince) unsyncedSince = Date.now();
+          if (Date.now() - unsyncedSince > 20000 && mqttClient && mqttClient.connected) {
+            unsyncedSince = 0;
+            rotateStudentBroker();
+            return;
+          }
+          syncWithHost();
+        }, 4000);
+      }
+
+      function isAnswerReceived(qi) {
+        var rec = studentState && studentState.received && studentState.received[studentId];
+        return !!(rec && studentAnswers[qi] && rec[qi] >= studentAnswers[qi].rev);
+      }
+
+      function studentNeedsSync() {
+        if (!studentName || !studentState || studentState.phase !== 'open') return false;
+        if (!studentState.received || !studentState.received[studentId]) return true;
+        return Object.keys(studentAnswers).some(function (qi) { return !isAnswerReceived(qi); });
+      }
+
+      function syncWithHost() {
+        if (!studentName) {
+          sendToHost({ action: 'ping' });
+          return;
+        }
+        sendToHost({
+          action: 'sync',
+          id: studentId,
+          name: studentName,
+          answers: Object.keys(studentAnswers).map(function (qi) {
+            return { q: Number(qi), value: studentAnswers[qi].value, rev: studentAnswers[qi].rev };
+          })
+        });
+      }
+
+      function showStudentStep(step) {
+        ['login', 'waiting', 'list', 'guess', 'final', 'aborted'].forEach(function (s) {
+          byId('student-step-' + s).classList.toggle('hidden', s !== step);
+        });
+      }
+
+      function sendToHost(payloadObj) {
+        // 1. MQTT
+        if (mqttClient && mqttClient.connected) {
+          try {
+            mqttClient.publish(MQTT_TOPIC_PREFIX + roomId + '/in', JSON.stringify(payloadObj), { qos: 1 });
+          } catch (e) {}
+        }
+        // 2. BroadcastChannel (für lokalen Zwei-Tab-Betrieb)
+        if (localBroadcastChannel) {
+          try {
+            localBroadcastChannel.postMessage({ roomId: roomId, type: 'in', payload: payloadObj });
+          } catch (e) {}
+        }
+      }
+
+      function rotateStudentBroker() {
+        currentBrokerIndex = (currentBrokerIndex + 1) % MQTT_BROKERS.length;
+        connectStudentMQTT();
+      }
+
+      function connectStudentMQTT() {
+        disconnectMQTT(true);
+
+        var dot = byId('student-conn-dot');
+        var label = byId('student-conn-label');
+        function setConn(color, text) {
+          dot.className = 'w-2.5 h-2.5 rounded-full ' + color;
+          label.textContent = text;
+        }
+
+        if (typeof window.mqtt === 'undefined' || typeof window.mqtt.connect !== 'function') {
+          setConn('bg-sky-400', 'Lokal');
+          return;
+        }
+
+        setConn('bg-amber-400 animate-pulse', 'Verbinde...');
+        var stateTopic = MQTT_TOPIC_PREFIX + roomId + '/state';
+        var gotState = false;
+
+        // Nächsten Broker probieren, wenn keine Verbindung ODER dort kein Spiel gefunden
+        brokerFallbackTimer = setTimeout(function () {
+          if (!gotState) rotateStudentBroker();
+        }, 6500);
+
+        var client = window.mqtt.connect(MQTT_BROKERS[currentBrokerIndex].url, {
+          clientId: 'sm_st_' + roomId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          clean: true,
+          reconnectPeriod: 2000,
+          connectTimeout: 5000
+        });
+        mqttClient = client;
+
+        client.on('connect', function () {
+          if (client !== mqttClient) return;
+          setConn('bg-emerald-500', 'Live');
+          client.subscribe(stateTopic, { qos: 1 });
+          syncWithHost();
+        });
+
+        client.on('reconnect', function () {
+          if (client === mqttClient) setConn('bg-amber-400 animate-pulse', 'Re-Sync...');
+        });
+
+        client.on('message', function (topic, payload, packet) {
+          if (client !== mqttClient || topic !== stateTopic) return;
+          var state;
+          try {
+            state = JSON.parse(payload.toString());
+          } catch (e) {
+            return;
+          }
+          gotState = true;
+          // Zwischengespeicherte Nachricht: Restzeit ist veraltet, die frische folgt sofort
+          if (packet && packet.retain) delete state.timerMs;
+          handleStudentStateUpdate(state);
+        });
+      }
+
+      function handleStudentStateUpdate(state) {
+        if (!state || !Array.isArray(state.questions)) return;
+        if (studentState && state.timestamp < studentState.timestamp) return; // veraltet
+        studentState = state;
+        studentDeadline = state.phase === 'open' && typeof state.timerMs === 'number' ? Date.now() + state.timerMs : 0;
+        updateStudentTimer();
+
+        // Entfernt oder Name/E-Mail schon vergeben: neu anmelden lassen
+        var removed = state.phase === 'open' && (state.removed || []).indexOf(studentId) !== -1;
+        var rejected = state.phase === 'open' && (state.rejected || []).indexOf(studentId) !== -1;
+        var notListed = state.phase === 'open' && (state.notListed || []).indexOf(studentId) !== -1;
+        if (removed || rejected || notListed) {
+          setLoginError(notListed
+            ? '„' + studentName + '“ steht nicht auf der Teilnehmerliste. Bitte prüfe die Schreibweise deiner Schul-E-Mail.'
+            : rejected
+            ? '„' + studentName + '“ ist in diesem Spiel schon angemeldet. ' + (studentName.indexOf('@') === -1
+                ? 'Heißt ihr wirklich gleich? Dann melde dich mit deiner E-Mail an.'
+                : 'Bitte prüfe die Adresse.') +
+              ' Warst du das auf einem anderen Gerät, spiel dort weiter.'
+            : 'Du wurdest von der Spielleitung entfernt. Bitte melde dich neu an.');
+          studentId = newStudentId();
+          studentName = '';
+          studentAnswers = {};
+          selectedQuestion = -1;
+          studentSet('student_id', studentId);
+          studentSet('student_name', '');
+          studentSet('student_answers', '{}');
+        }
+        renderStudent();
+      }
+
+      function isStudentTimeUp() {
+        return studentDeadline > 0 && Date.now() >= studentDeadline;
+      }
+
+      function updateStudentTimer() {
+        var left = studentDeadline - Date.now();
+        var running = studentDeadline > 0 && left > 0;
+        byId('student-timer').classList.toggle('hidden', !running);
+        if (running) {
+          byId('student-timer-seconds').textContent = Math.ceil(left / 1000);
+          byId('student-timer-bar').style.width = Math.min(100, (left / TIMER_MS) * 100) + '%';
+        } else if (isStudentTimeUp() && byId('student-step-waiting').classList.contains('hidden')) {
+          renderStudent();
+        }
+      }
+
+      function showWaiting(title, text) {
+        byId('st-waiting-title').textContent = title;
+        byId('st-waiting-text').textContent = text;
+        showStudentStep('waiting');
+      }
+
+      function setLoginError(text) {
+        byId('student-login-error').textContent = text;
+        byId('student-login-error').classList.toggle('hidden', !text);
+      }
+
+      function setLoginMode(mode) {
+        loginMode = mode;
+        ['name', 'email'].forEach(function (m) {
+          var active = m === mode;
+          var tab = byId('btn-login-' + m);
+          tab.setAttribute('aria-pressed', String(active));
+          tab.className = 'flex-1 min-h-[44px] rounded-xl text-sm font-bold transition ' +
+            (active ? 'bg-indigo-600 text-white' : 'text-slate-300');
+          byId('login-fields-' + m).classList.toggle('hidden', !active);
+        });
+        setLoginError('');
+      }
+
+      function getStudentDomains() {
+        return (studentState && studentState.domains) || [];
+      }
+
+      function applyLoginRules() {
+        var domains = getStudentDomains();
+        var schoolOnly = domains.length > 0 || !!studentState.emailOnly;
+        byId('login-mode-tabs').classList.toggle('hidden', schoolOnly);
+        byId('login-domain-hint').classList.toggle('hidden', !schoolOnly);
+        if (schoolOnly) {
+          if (loginMode !== 'email') setLoginMode('email');
+          byId('login-subtitle').textContent = 'Melde dich mit deiner Schul-E-Mail an.';
+          byId('login-domain-hint').textContent = domains.length > 0 ? 'Erlaubt: @' + domains.join(', @') : 'Nur E-Mails von der Teilnehmerliste';
+          byId('student-email-input').placeholder = domains.length > 0 ? 'vorname.nachname@' + domains[0] : 'Deine Schul-E-Mail';
+        } else {
+          byId('login-subtitle').textContent = 'Melde dich mit deinem vollen Namen oder deiner E-Mail an.';
+          byId('student-email-input').placeholder = 'E-Mail-Adresse';
+        }
+      }
+
+      function submitStudentLogin(ev) {
+        ev.preventDefault();
+        var domains = getStudentDomains();
+        if ((domains.length > 0 || (studentState && studentState.emailOnly)) && loginMode !== 'email') setLoginMode('email');
+        var login;
+        if (loginMode === 'email') {
+          login = normalizeLogin(byId('student-email-input').value);
+          if (login.indexOf('@') === -1 || !isValidLogin(login)) {
+            setLoginError('Bitte gib eine gültige E-Mail-Adresse ein.');
+            return;
+          }
+          if (!isLoginAllowed(login, domains)) {
+            setLoginError('Bitte melde dich mit deiner Schul-E-Mail an (…@' + domains.join(' oder …@') + ').');
+            return;
+          }
+        } else {
+          var first = normalizeLogin(byId('student-first-input').value);
+          var last = normalizeLogin(byId('student-last-input').value);
+          login = normalizeLogin(first + ' ' + last);
+          if (first.length < 2 || last.length < 2 || !isValidLogin(login)) {
+            setLoginError('Bitte gib Vorname und Nachname vollständig ein.');
+            return;
+          }
+        }
+        setLoginError('');
+        studentName = login;
+        studentSet('student_name', studentName);
+        syncWithHost();
+        renderStudent();
+      }
+
+      function unitOf(q) {
+        return q && q.unit ? ' ' + q.unit : '';
+      }
+
+      function renderStudent() {
+        byId('student-name-header').textContent = studentName || 'Nicht angemeldet';
+        var phase = studentState ? studentState.phase : '';
+
+        if (phase === 'closed' || phase === 'results') {
+          renderStudentResults();
+          showStudentStep('final');
+          return;
+        }
+        if (phase === 'aborted') {
+          showStudentStep('aborted');
+          return;
+        }
+        if (isStudentTimeUp()) {
+          showWaiting('Zeit ist um!', 'Das Spiel ist gesperrt. Gleich siehst du hier die Lösungen.');
+          return;
+        }
+        if (!studentName) {
+          // Erst wenn das Spiel geladen ist, steht fest, ob nur Schul-E-Mails erlaubt sind
+          if (!studentState) {
+            showWaiting('Verbindung wird aufgebaut...', 'Dauert es länger? Prüfe deine Internetverbindung und den Raum-Code am Beamer.');
+            return;
+          }
+          applyLoginRules();
+          showStudentStep('login');
+          return;
+        }
+        // Erst weiter, wenn der Beamer die Anmeldung bestätigt hat
+        if (phase !== 'open' || !studentState.received || !studentState.received[studentId]) {
+          showWaiting(phase === 'open' ? 'Anmeldung wird geprüft...' : 'Fragen werden geladen...',
+            'Dauert es länger? Prüfe deine Internetverbindung und den Raum-Code am Beamer.');
+          return;
+        }
+        // Während jemand tippt, bleibt das Eingabefeld unangetastet
+        if (selectedQuestion >= 0) {
+          showStudentStep('guess');
+          return;
+        }
+        renderStudentList();
+        showStudentStep('list');
+      }
+
+      function renderStudentList() {
+        var qs = studentState.questions;
+        var done = Object.keys(studentAnswers).length;
+        byId('st-list-hint').textContent = done >= qs.length
+          ? 'Alles beantwortet! Bis zum Spielende kannst du noch ändern.'
+          : done + ' von ' + qs.length + ' beantwortet. Die Reihenfolge ist egal.';
+        byId('st-list-progress').style.width = Math.round((done / qs.length) * 100) + '%';
+
+        byId('st-question-list').innerHTML = qs.map(function (q, qi) {
+          var a = studentAnswers[qi];
+          var status = !a
+            ? '<span class="text-indigo-300">Antworten →</span>'
+            : '<span class="text-white">' + formatNumberDE(a.value) + escapeHTML(unitOf(q)) + '</span>' +
+              (isAnswerReceived(qi)
+                ? '<span class="text-emerald-400">✓ Angekommen</span>'
+                : '<span class="text-amber-300">Wird gesendet...</span>');
+          return (
+            '<button type="button" data-question="' + qi + '" class="w-full text-left rounded-3xl border-2 p-5 transition active:scale-[0.99] ' +
+              (a ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-900 border-slate-700 hover:border-indigo-500') + '">' +
+              '<div class="flex items-start gap-3">' +
+                '<span class="w-8 h-8 rounded-xl font-black text-sm flex items-center justify-center shrink-0 ' +
+                  (a ? 'bg-emerald-500 text-slate-950' : 'bg-indigo-600 text-white') + '">' + (a ? '✓' : qi + 1) + '</span>' +
+                '<span class="min-w-0 flex-1">' +
+                  '<span class="block font-extrabold text-base text-white leading-snug">' + escapeHTML(q.text) + '</span>' +
+                  '<span class="mt-2 flex flex-wrap justify-between gap-x-3 text-sm font-bold">' + status + '</span>' +
+                '</span>' +
+              '</div>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function openStudentQuestion(qi) {
+        var q = studentState && studentState.questions[qi];
+        if (!q) return;
+        selectedQuestion = qi;
+        byId('st-q-num').textContent = qi + 1;
+        byId('st-q-total').textContent = studentState.questions.length;
+        byId('st-q-text').textContent = q.text;
+        byId('st-unit-badge').textContent = 'Einheit: ' + q.unit;
+        byId('st-unit-badge').classList.toggle('hidden', !q.unit);
+        byId('st-input-unit-hint').textContent = q.unit ? '(in ' + q.unit + ')' : '';
+        var a = studentAnswers[qi];
+        byId('st-guess-input').value = a ? String(a.value).replace('.', ',') : '';
+        updateGuessPreview();
+        renderStudent();
+        window.scrollTo(0, 0);
+        byId('st-guess-input').focus();
+      }
+
+      function backToStudentList() {
+        selectedQuestion = -1;
+        renderStudent();
+        window.scrollTo(0, 0);
+      }
+
+      function updateGuessPreview() {
+        var parsed = parseLocalizedNumber(byId('st-guess-input').value);
+        var q = studentState && studentState.questions[selectedQuestion];
+        byId('st-parsed-preview').textContent = isFinite(parsed)
+          ? 'Erkannte Zahl: ' + formatNumberDE(parsed) + unitOf(q)
+          : '';
+      }
+
+      function submitStudentGuess(ev) {
+        ev.preventDefault();
+        if (!studentState || studentState.phase !== 'open' || selectedQuestion < 0 || isStudentTimeUp()) return;
+        var val = parseLocalizedNumber(byId('st-guess-input').value);
+        if (!isFinite(val)) {
+          showToast('Bitte eine gültige Zahl eingeben.', 'error');
+          return;
+        }
+        studentAnswers[selectedQuestion] = { value: val, rev: Date.now() };
+        studentSet('student_answers', JSON.stringify(studentAnswers));
+        byId('st-guess-input').blur();
+        syncWithHost();
+        backToStudentList();
+      }
+
+      function renderStudentResults() {
+        var mine = (studentState.results || {})[studentId] || {};
+        var answered = Object.keys(mine).length;
+        var wins = Object.keys(mine).filter(function (qi) { return mine[qi].rank === 1; }).length;
+
+        var ranked = studentState.phase === 'results';
+        byId('st-final-title').textContent = ranked ? 'Deine Auswertung' : 'Das sind die Lösungen';
+        byId('st-final-summary').textContent = answered === 0
+          ? 'Du hast keine Antwort abgegeben.'
+          : !ranked
+            ? 'Deine Plätze erfährst du gleich bei der Auswertung am Beamer.'
+          : 'So gut waren deine Schätzungen bei den einzelnen Fragen:';
+
+        byId('st-final-questions').innerHTML = studentState.questions.map(function (q, qi) {
+          var item = mine[qi];
+          var unit = escapeHTML(unitOf(q));
+          return (
+            '<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5">' +
+              '<div class="font-extrabold text-white leading-snug">' + (qi + 1) + '. ' + escapeHTML(q.text) + '</div>' +
+              '<div class="mt-3 grid grid-cols-2 gap-3 text-sm">' +
+                '<div><div class="text-slate-400">Lösung</div><div class="text-lg font-black text-indigo-300">' + formatNumberDE(q.answer) + unit + '</div></div>' +
+                '<div><div class="text-slate-400">Deine Schätzung</div><div class="text-lg font-black text-white">' + (item ? formatNumberDE(item.guess) + unit : 'Keine') + '</div></div>' +
+              '</div>' +
+              (item
+                ? '<div class="mt-3 pt-3 border-t border-slate-800 flex flex-wrap justify-between gap-2 text-sm font-bold">' +
+                    '<span class="text-slate-300">' + (item.absDiff === 0 ? 'Volltreffer!' : '± ' + formatNumberDE(item.absDiff) + unit) + '</span>' +
+                    '<span class="text-emerald-300">' + (!ranked ? '' : (item.rank <= 3 ? rankBadge(item.rank) + ' ' : '') + item.rank + '. Platz von ' + item.of) + '</span>' +
+                  '</div>'
+                : '') +
+            '</div>'
+          );
+        }).join('');
+
+        if (wins > 0 && !studentConfettiFired) {
+          studentConfettiFired = true;
+          fireConfetti();
+        }
+      }
+
+      /**
+       * 10. EVENT-BINDING & INITIALISIERUNG AUF DOMContentLoaded
+       */
+      document.addEventListener('DOMContentLoaded', function () {
+        initBroadcastChannel();
+
+        var params = new URLSearchParams(window.location.search);
+        var roomParam = params.get('room');
+
+        if (roomParam && roomParam.trim().length > 0) {
+          initStudentMode(roomParam, params.get('b'), params.get('test'));
+        } else {
+          loadQuestions();
+          byId('allowed-domains-input').value = safeLocalGet(STORAGE_KEY_DOMAINS) || '';
+          byId('allowlist-input').value = safeLocalGet(STORAGE_KEY_ALLOWLIST) || '';
+          updateAllowListCount();
+          renderQuestionsList();
+          var saved = loadSavedGame();
+          if (saved && safeSessionGet('sm_host_room') === saved.roomId) {
+            resumeGame(saved); // Beamer-Tab wurde neu geladen
+          } else {
+            showScreen('setup');
+          }
+        }
+
+        // --- Setup & Fragen-Manager Events ---
+        byId('btn-start-quiz').addEventListener('click', function () {
+          var g = loadSavedGame();
+          if (isGameLive() && gamePhase !== 'results') {
+            confirmDialog('Neues Spiel öffnen?', 'Das laufende Spiel in Raum ' + roomId + ' wird dann ohne Auswertung beendet.', 'Neues Spiel öffnen', startLiveQuiz);
+          } else if (!isGameLive() && g && g.phase !== 'results') {
+            confirmDialog('Neues Spiel öffnen?', 'Das nicht ausgewertete Spiel in Raum ' + g.roomId + ' kann danach nicht mehr fortgesetzt werden.', 'Neues Spiel öffnen', startLiveQuiz);
+          } else {
+            startLiveQuiz();
+          }
+        });
+        byId('btn-resume-game').addEventListener('click', function () {
+          if (isGameLive()) {
+            backToGame();
+            return;
+          }
+          var g = loadSavedGame();
+          if (g) resumeGame(g);
+        });
+        byId('allowed-domains-input').addEventListener('change', function () {
+          var d = parseDomains(byId('allowed-domains-input').value);
+          byId('allowed-domains-input').value = d.join(', ');
+          safeLocalSet(STORAGE_KEY_DOMAINS, d.join(', '));
+        });
+        byId('allowlist-input').addEventListener('input', updateAllowListCount);
+        byId('allowlist-input').addEventListener('change', function () {
+          safeLocalSet(STORAGE_KEY_ALLOWLIST, byId('allowlist-input').value);
+        });
+        byId('btn-export-json').addEventListener('click', exportQuestionsJSON);
+        byId('input-import-json').addEventListener('change', importQuestionsJSON);
+        byId('btn-reset-defaults').addEventListener('click', resetDefaultQuestions);
+        byId('question-form').addEventListener('submit', handleQuestionFormSubmit);
+        byId('btn-cancel-edit').addEventListener('click', resetQuestionForm);
+
+        // Event Delegation für Fragenliste (Hoch / Runter / Bearbeiten / Löschen)
+        byId('questions-list').addEventListener('click', function (ev) {
+          var btn = ev.target.closest('button[data-action]');
+          if (!btn) return;
+          var action = btn.getAttribute('data-action');
+          var idx = parseInt(btn.getAttribute('data-idx'), 10);
+          if (isNaN(idx)) return;
+
+          if (action === 'up' && idx > 0) {
+            var tmpUp = questions[idx - 1];
+            questions[idx - 1] = questions[idx];
+            questions[idx] = tmpUp;
+            saveQuestions();
+            renderQuestionsList();
+          } else if (action === 'down' && idx < questions.length - 1) {
+            var tmpDown = questions[idx + 1];
+            questions[idx + 1] = questions[idx];
+            questions[idx] = tmpDown;
+            saveQuestions();
+            renderQuestionsList();
+          } else if (action === 'edit') {
+            startEditQuestion(idx);
+          } else if (action === 'delete') {
+            questions.splice(idx, 1);
+            saveQuestions();
+            renderQuestionsList();
+            showToast('Frage gelöscht.', 'info');
+          }
+        });
+
+        // --- Bestätigungs-Dialog ---
+        byId('btn-home').addEventListener('click', goToSettings);
+        byId('btn-home').addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            goToSettings();
+          }
+        });
+        byId('btn-confirm-cancel').addEventListener('click', closeConfirmDialog);
+        byId('btn-confirm-ok').addEventListener('click', function () {
+          var cb = confirmCallback;
+          closeConfirmDialog();
+          if (cb) cb();
+        });
+
+        // --- Modal für manuellen Schüler-Login ---
+        byId('btn-open-student-join').addEventListener('click', function () {
+          byId('join-modal').classList.remove('hidden');
+          byId('join-modal').classList.add('flex');
+          byId('manual-room-input').focus();
+        });
+
+        byId('btn-close-join-modal').addEventListener('click', function () {
+          byId('join-modal').classList.add('hidden');
+          byId('join-modal').classList.remove('flex');
+        });
+
+        byId('btn-confirm-manual-join').addEventListener('click', function () {
+          var code = byId('manual-room-input').value.trim().toUpperCase();
+          if (!code) {
+            showToast('Bitte Raum-Code eingeben.', 'warning');
+            return;
+          }
+          window.location.href = getCurrentBaseUrl() + '?room=' + encodeURIComponent(code);
+        });
+
+        // --- Beamer Events ---
+        byId('btn-back-to-setup').addEventListener('click', function () {
+          confirmDialog('Spiel abbrechen?', 'Alle bisherigen Antworten werden verworfen und es gibt keine Auswertung.', 'Spiel abbrechen', returnToSetup);
+        });
+        byId('btn-new-quiz').addEventListener('click', returnToSetup);
+        byId('btn-copy-url-lobby').addEventListener('click', copyJoinUrlToClipboard);
+        byId('btn-download-qr').addEventListener('click', downloadQRCode);
+
+        byId('btn-test-student-tab').addEventListener('click', function () {
+          window.open(getLocalTestTabUrl(), '_blank', 'noopener');
+        });
+
+        byId('btn-save-public-url').addEventListener('click', function () {
+          var val = byId('public-base-url-input').value.trim();
+          if (!val) {
+            safeLocalRemove(STORAGE_KEY_PUBLIC_URL);
+            showToast('Öffentliche URL entfernt.', 'info');
+          } else {
+            var normalized = /^https?:\/\//i.test(val) ? val : 'https://' + val;
+            safeLocalSet(STORAGE_KEY_PUBLIC_URL, normalized);
+            byId('public-base-url-input').value = normalized;
+            showToast('Öffentliche HTTPS-URL gespeichert!', 'success');
+          }
+          renderAllQRCodes();
+        });
+
+        // Teilnehmer entfernen
+        byId('open-players-grid').addEventListener('click', function (ev) {
+          var btn = ev.target.closest('button[data-remove-player]');
+          if (!btn) return;
+          var pid = btn.getAttribute('data-remove-player');
+          if (!players[pid]) return;
+          confirmDialog(displayName(players[pid].name) + ' entfernen?', 'Die Antworten gehen verloren. Eine neue Anmeldung ist möglich.', 'Entfernen', function () {
+            if (!players[pid] || gamePhase !== 'open') return;
+            delete players[pid];
+            removedIds.push(pid);
+            saveGame();
+            renderOpenGame();
+            broadcastGameState();
+          });
+        });
+
+        byId('btn-toggle-timer').addEventListener('click', toggleRoundTimer);
+        byId('btn-close-game').addEventListener('click', askCloseGame);
+        byId('btn-show-results').addEventListener('click', showResults);
+        byId('btn-more-confetti').addEventListener('click', fireConfetti);
+
+        // --- Schüler Events ---
+        byId('student-login-form').addEventListener('submit', submitStudentLogin);
+        byId('btn-login-name').addEventListener('click', function () { setLoginMode('name'); });
+        byId('btn-login-email').addEventListener('click', function () { setLoginMode('email'); });
+
+        byId('st-question-list').addEventListener('click', function (ev) {
+          var btn = ev.target.closest('button[data-question]');
+          if (btn) openStudentQuestion(parseInt(btn.getAttribute('data-question'), 10));
+        });
+        byId('btn-back-to-list').addEventListener('click', backToStudentList);
+        byId('st-guess-input').addEventListener('input', updateGuessPreview);
+        byId('st-guess-form').addEventListener('submit', submitStudentGuess);
+
+        // Netzwechsel (WLAN <-> 4G/5G) oder Handy wieder entsperrt
+        function resyncStudent() {
+          if (!isStudentMode) return;
+          if (mqttClient && mqttClient.connected) syncWithHost();
+          else connectStudentMQTT();
+        }
+        window.addEventListener('online', resyncStudent);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') resyncStudent();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
